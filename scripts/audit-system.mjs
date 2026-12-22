@@ -169,8 +169,8 @@ function auditConfigAndHygiene(trackedFiles) {
 
   const vercel = readText('vercel.json')
   const hasSecurityHeaders =
-    vercel.includes('"X-Frame-Options"') &&
-    vercel.includes('"DENY"') &&
+    // Only this site and the portfolio that shows it may frame the app.
+    /frame-ancestors 'self' https:\/\/eneko-ruiz\.vercel\.app;/.test(vercel) &&
     vercel.includes('"Content-Security-Policy"') &&
     !vercel.includes("'unsafe-eval'")
   if (hasSecurityHeaders) {
