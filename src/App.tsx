@@ -11,6 +11,7 @@ import { UnlockScreen } from './components/UnlockScreen'
 import { SettingsModal } from './components/SettingsModal'
 import { CreateAccountModal } from './components/CreateAccountModal'
 import { InboxModal } from './components/InboxModal'
+import { HelenInbox } from './components/Helen'
 import { MasterPasswordPromptModal } from './components/MasterPasswordPromptModal'
 import { ImportTextModal } from './components/ImportTextModal'
 import { IOSInstallPrompt } from './components/IOSInstallPrompt'
@@ -1655,6 +1656,7 @@ function VaultApp() {
       <div className="vault-shell vault-stage fixed inset-0 flex h-dvh max-h-dvh flex-col overflow-hidden overscroll-none">
         {mobileTopBar}
         {globalOverlays}
+        {!travelModeEnabled && <HelenInbox />}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2 pb-24">
           {selectedId === null && selectedLocalCategory === null && selectedPlatformName === null ? (
             <Sidebar
@@ -1992,6 +1994,7 @@ function VaultApp() {
       {biometricOnboardingModal}
       {cloudDownloadModal}
       {globalOverlays}
+      {!travelModeEnabled && <HelenInbox />}
       <MasterPasswordPromptModal />
 
       </div>

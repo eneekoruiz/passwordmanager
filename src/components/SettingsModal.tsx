@@ -10,6 +10,8 @@ import { ExposedPasswordsModal } from './ExposedPasswordsModal'
 import { ReusedPasswordsModal } from './ReusedPasswordsModal'
 import { OldPasswordsModal } from './OldPasswordsModal'
 import { SecurityReviewHub } from './SecurityReviewHub'
+import { HelenLinkSettings } from './Helen'
+import { linkFromItems } from '../services/helen'
 
 type PlaintextExportFormat = 'csv' | 'json' | 'zip' | 'agent'
 
@@ -134,7 +136,7 @@ export function SettingsModal({
   const [biometricPassword, setBiometricPassword] = useState('')
       const [loadingHardwareKey, setLoadingHardwareKey] = useState(false)
   const [hardwareKeyPassword, setHardwareKeyPassword] = useState('')
-      const [view, setView] = useState<'main' | 'health' | 'travel' | 'credentials' | 'exportPlaintext' | 'exportBackup' | 'importBackup' | 'biometric' | 'hardwareKey' | 'breachAudit'>(initialView)
+      const [view, setView] = useState<'main' | 'health' | 'travel' | 'credentials' | 'exportPlaintext' | 'exportBackup' | 'importBackup' | 'biometric' | 'hardwareKey' | 'breachAudit' | 'helen'>(initialView)
       const [activeTab, setActiveTab] = useState<'settings' | 'profile'>('settings')
 
   useEffect(() => {
@@ -449,6 +451,7 @@ export function SettingsModal({
                 {view === 'importBackup' && 'Restaurar Copia'}
                 {view === 'biometric' && 'Biometría'}
                 {view === 'hardwareKey' && 'Llave Física'}
+                {view === 'helen' && 'Conectar con Helen'}
               </h2>
               {view === 'health' && <p className="text-[10px] font-medium text-text-tertiary">Bóveda Cifrada Localmente</p>}
             </div>
@@ -700,6 +703,11 @@ export function SettingsModal({
                         subtitle="Oculta bóvedas sensibles al cruzar fronteras."
                         onClick={() => setView('travel')}
                       />
+                      <MenuItem
+                        title="Conectar con Helen"
+                        subtitle={linkFromItems(localItems) ? 'Conectado: lo que guardas desde ella llega aquí.' : 'Recoge las contraseñas que guardas desde tu asistente.'}
+                        onClick={() => setView('helen')}
+                      />
                     </div>
                   </section>
                 </div>
@@ -843,6 +851,8 @@ export function SettingsModal({
           )}
 
 
+
+          {view === 'helen' && <HelenLinkSettings />}
 
           {view === 'travel' && (
             <div ref={csvExportRef} className={`space-y-3 animate-vault-morph rounded-2xl transition-all duration-300 ${highlightCsvExport ? 'ring-4 ring-amber-300 bg-amber-50/50 p-3' : ''}`}>
