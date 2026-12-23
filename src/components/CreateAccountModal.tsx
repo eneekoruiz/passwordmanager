@@ -3,6 +3,7 @@ import type { Identity } from '../types'
 import { POPULAR_SERVICES } from '../data/popularServices'
 import { Combobox } from './ui/Combobox'
 import { BottomSheet } from './ui/BottomSheet'
+import { identityMatchesEmail } from '../utils/identity'
 
 interface CreateAccountModalProps {
   isOpen: boolean
@@ -10,6 +11,8 @@ interface CreateAccountModalProps {
   identities: Identity[]
   initialIdentityId: string | null
   initialPlatformName: string | null
+  /** Correo con el que se abre desde fuera: su identidad si existe, o una nueva con él ya escrito. */
+  initialEmail?: string
   onProceed: (identityId: string, platformName: string, isNewIdentityEmail?: string) => void
 }
 
@@ -19,14 +22,16 @@ export function CreateAccountModal({
   identities,
   initialIdentityId,
   initialPlatformName,
+  initialEmail = '',
   onProceed,
 }: CreateAccountModalProps) {
   // State
   const [selectedIdentityId, setSelectedIdentityId] = useState<string>(() => {
+    if (initialEmail) return identities.find((identity) => identityMatchesEmail(identity, initialEmail))?.id ?? 'new'
     if (initialIdentityId) return initialIdentityId
     return identities.length > 0 ? identities[0].id : 'new'
   })
-  const [newIdentityEmail, setNewIdentityEmail] = useState('')
+  const [newIdentityEmail, setNewIdentityEmail] = useState(initialEmail)
   const [platformName, setPlatformName] = useState(() => initialPlatformName || '')
 
   // Memoized options for the identity dropdown

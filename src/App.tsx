@@ -11,6 +11,8 @@ import { UnlockScreen } from './components/UnlockScreen'
 import { SettingsModal } from './components/SettingsModal'
 import { CreateAccountModal } from './components/CreateAccountModal'
 import { InboxModal } from './components/InboxModal'
+import { HelenInbox } from './components/Helen'
+import { draftFromHash, type HelenDraft } from './services/helen'
 import { MasterPasswordPromptModal } from './components/MasterPasswordPromptModal'
 import { ImportTextModal } from './components/ImportTextModal'
 import { IOSInstallPrompt } from './components/IOSInstallPrompt'
@@ -263,6 +265,33 @@ function VaultApp() {
     // Trigger the actual creation in AccountForm via MainArea
     setCreateTrigger((prev) => prev + 1)
   }
+
+  // Helen abre «#/nueva?…» con lo que se sabe ya escrito. Espera a que la bóveda esté abierta.
+  const [draft, setDraft] = useState<HelenDraft | null>(null)
+  useEffect(() => {
+    const read = () => {
+      const next = draftFromHash(window.location.hash)
+      if (!next) return
+      setDraft(next)
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+    read()
+    window.addEventListener('hashchange', read)
+    return () => window.removeEventListener('hashchange', read)
+  }, [])
+  useEffect(() => {
+    if (!draft || !isUnlocked || !isVaultLoaded || showLoader) return
+    if (!draft.item) {
+      setCreateModalOpen(true)
+      return
+    }
+    const { type } = draft.item
+    setGroupMode('local')
+    setSelectedId(null)
+    setSelectedPlatformName(null)
+    setSelectedLocalCategory({ id: type, label: LOCAL_ITEM_LABELS[type], type })
+    setCreateTrigger((prev) => prev + 1)
+  }, [draft, isUnlocked, isVaultLoaded, showLoader])
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsInitialView, setSettingsInitialView] = useState<'health' | 'biometric' | 'hardwareKey' | 'credentials' | 'travel' | 'exportPlaintext' | 'exportBackup' | 'importBackup' | 'main'>('health')
@@ -1542,10 +1571,14 @@ function VaultApp() {
       {createModalOpen && (
         <CreateAccountModal
           isOpen={createModalOpen}
-          onClose={() => setCreateModalOpen(false)}
+          onClose={() => {
+            setCreateModalOpen(false)
+            setDraft(null)
+          }}
           identities={displayIdentities}
           initialIdentityId={selectedId || (displayIdentities.length > 0 ? displayIdentities[0].id : null)}
-          initialPlatformName={selectedPlatformName}
+          initialPlatformName={draft?.service || selectedPlatformName}
+          initialEmail={draft?.user.includes('@') ? draft.user : undefined}
           onProceed={handleProceedCreateModal}
         />
       )}
@@ -1655,6 +1688,7 @@ function VaultApp() {
       <div className="vault-shell vault-stage fixed inset-0 flex h-dvh max-h-dvh flex-col overflow-hidden overscroll-none">
         {mobileTopBar}
         {globalOverlays}
+        {!travelModeEnabled && <HelenInbox />}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2 pb-24">
           {selectedId === null && selectedLocalCategory === null && selectedPlatformName === null ? (
             <Sidebar
@@ -1722,7 +1756,11 @@ function VaultApp() {
               onDeleteLocalItem={deleteLocalItem}
               isMobile={true}
               createTrigger={createTrigger}
-              onCreateHandled={() => setCreateTrigger(0)}
+              createDraft={draft}
+              onCreateHandled={() => {
+                setCreateTrigger(0)
+                setDraft(null)
+              }}
               editPlatformTrigger={editPlatformTrigger}
               onEditPlatformHandled={clearEditPlatformTrigger}
               sortMode={sortMode}
@@ -1917,7 +1955,11 @@ function VaultApp() {
             onDeleteLocalItem={deleteLocalItem}
             isMobile={false}
             createTrigger={createTrigger}
-            onCreateHandled={() => setCreateTrigger(0)}
+            createDraft={draft}
+            onCreateHandled={() => {
+              setCreateTrigger(0)
+              setDraft(null)
+            }}
             editPlatformTrigger={editPlatformTrigger}
             onEditPlatformHandled={clearEditPlatformTrigger}
             sortMode={sortMode}
@@ -1980,10 +2022,14 @@ function VaultApp() {
       {createModalOpen && (
         <CreateAccountModal
           isOpen={createModalOpen}
-          onClose={() => setCreateModalOpen(false)}
+          onClose={() => {
+            setCreateModalOpen(false)
+            setDraft(null)
+          }}
           identities={displayIdentities}
           initialIdentityId={selectedId || (displayIdentities.length > 0 ? displayIdentities[0].id : null)}
-          initialPlatformName={selectedPlatformName}
+          initialPlatformName={draft?.service || selectedPlatformName}
+          initialEmail={draft?.user.includes('@') ? draft.user : undefined}
           onProceed={handleProceedCreateModal}
         />
       )}
@@ -1992,6 +2038,7 @@ function VaultApp() {
       {biometricOnboardingModal}
       {cloudDownloadModal}
       {globalOverlays}
+      {!travelModeEnabled && <HelenInbox />}
       <MasterPasswordPromptModal />
 
       </div>

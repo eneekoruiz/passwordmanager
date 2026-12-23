@@ -14,6 +14,7 @@ import { ExposedPasswordWarningPopover } from './ui/ExposedPasswordWarningPopove
 import { ShareModal, type SharePayload } from './ShareModal'
 import { AutopilotModal } from './AutopilotModal'
 import { useVault } from '../context/VaultContext'
+import type { HelenDraft } from '../services/helen'
 type ViewMode = 'grid' | 'create' | 'edit'
 
 interface MainAreaProps {
@@ -38,6 +39,8 @@ interface MainAreaProps {
   onDeleteLocalItem: (itemId: string) => Promise<void>
   isMobile?: boolean
   createTrigger?: number
+  /** Lo que ya se sabe de lo que se va a crear, cuando se abre desde Helen. */
+  createDraft?: HelenDraft | null
   onCreateHandled?: () => void
   editPlatformTrigger?: string | null
   onEditPlatformHandled?: () => void
@@ -90,6 +93,7 @@ export const MainArea = memo(function MainArea({
   onDeleteLocalItem,
   isMobile = false,
   createTrigger = 0,
+  createDraft,
   onCreateHandled,
   editPlatformTrigger = null,
   onEditPlatformHandled,
@@ -203,7 +207,10 @@ export const MainArea = memo(function MainArea({
   useEffect(() => {
     if (createTrigger > 0) {
       const targetIdentity = identity || (identities.length > 0 ? identities[0] : null)
-      if (localCategory) {
+      if (createDraft?.item) {
+        setEditingLocalItem(createDraft.item)
+        setView('create')
+      } else if (localCategory) {
         const cid = localCategory.id === 'all' ? undefined : localCategory.id
         const clabel = localCategory.id === 'all' ? undefined : localCategory.label
         setEditingLocalItem(createLocalVaultItem(localCategory.type, cid, clabel))
@@ -215,7 +222,7 @@ export const MainArea = memo(function MainArea({
         setEditingPlatform({
           identityId: targetIdentity.id,
           identityEmail: targetIdentity.email,
-          platform: createPlatform(selectedPlatformName || '', { username: '' }),
+          platform: createPlatform(selectedPlatformName || '', { username: createDraft && !createDraft.user.includes('@') ? createDraft.user : '' }),
         })
         setView('create')
       }
