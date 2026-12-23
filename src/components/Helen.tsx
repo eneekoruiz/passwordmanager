@@ -17,9 +17,11 @@ import {
 } from '../services/helen'
 import type { Identity, LocalVaultItem } from '../types'
 import { getFriendlyErrorMessage } from '../utils/errors'
-import { Button } from './ui/Button'
 import { FormField, inputClassName } from './ui/FormField'
 import { useToast } from './ui/ToastProvider'
+
+const MAIN = 'vault-button-primary min-h-11 rounded-2xl px-5 text-sm font-bold text-white transition-transform active:scale-95 disabled:opacity-50'
+const PLAIN = 'min-h-11 rounded-2xl bg-slate-100 px-4 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
 
 const nameOf = ({ what, service }: HelenSecret) => `${what === 'contraseña' ? 'una' : 'un'} ${what} de ${service}`
 
@@ -99,9 +101,9 @@ export function HelenInbox() {
         <>
           <h2 className="text-base font-bold text-text-primary dark:text-white">Helen te ha dejado algo que no se puede abrir</h2>
           <p className="mt-1 text-sm text-text-secondary">Se cifró para una conexión de antes. Bórralo y guárdalo otra vez desde ella.</p>
-          <Button variant="secondary" className="mt-4" onClick={() => void discard(broken[0])}>
+          <button type="button" className={`${PLAIN} mt-4`} onClick={() => void discard(broken[0])}>
             Borrarlo
-          </Button>
+          </button>
         </>
       )}
     </section>
@@ -151,15 +153,15 @@ function Notice({ secret, more, onSave, onDiscard, onLater }: {
         </label>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button disabled={busy || (!wifi && !place)} onClick={() => void run(() => onSave(wifi ?? putInPlace(place!, secret)))}>
+        <button type="button" className={MAIN} disabled={busy || (!wifi && !place)} onClick={() => void run(() => onSave(wifi ?? putInPlace(place!, secret)))}>
           {busy ? 'Un momento…' : 'Guardar'}
-        </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => (sure ? void run(onDiscard) : setSure(true))}>
+        </button>
+        <button type="button" className={PLAIN} disabled={busy} onClick={() => (sure ? void run(onDiscard) : setSure(true))}>
           {sure ? 'Sí, borrarla' : 'Descartar'}
-        </Button>
-        <Button variant="ghost" className="px-3" onClick={onLater}>
+        </button>
+        <button type="button" className="min-h-11 px-3 text-sm font-bold text-text-secondary" onClick={onLater}>
           Luego
-        </Button>
+        </button>
       </div>
       {more > 0 && <p className="mt-3 text-xs text-text-tertiary">{more === 1 ? 'Hay otra esperando.' : `Hay otras ${more} esperando.`}</p>}
     </>
@@ -207,8 +209,9 @@ export function HelenLinkSettings() {
         <p className="text-sm leading-relaxed text-text-secondary">
           Conectado. Lo que guardes desde Helen llega cifrado con una clave que solo está en esta bóveda, y aquí decides si lo guardas. Helen no puede ver nada de lo que hay dentro.
         </p>
-        <Button
-          variant="secondary"
+        <button
+          type="button"
+          className={PLAIN}
           disabled={busy}
           onClick={() =>
             sure
@@ -220,22 +223,22 @@ export function HelenLinkSettings() {
           }
         >
           {sure ? 'Sí, y borrar lo que espere' : 'Desconectar'}
-        </Button>
+        </button>
       </div>
     )
   return (
     <form className="space-y-4 text-left" onSubmit={(event) => void connect(event)}>
       <p className="text-sm leading-relaxed text-text-secondary">
         Para que lo que guardes desde Helen llegue aquí. En los ajustes de{' '}
-        <a className="font-semibold text-accent underline" href={`${HELEN_ORIGIN}/settings`} target="_blank" rel="noopener noreferrer">
+        <a className="font-semibold text-text-primary underline" href={`${HELEN_ORIGIN}/settings`} target="_blank" rel="noopener noreferrer">
           Helen
         </a>
         , abre «Gestor de contraseñas», crea el código y pégalo.
       </p>
       <FormField label="Código" value={code} onChange={(event) => setCode(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="hlv_…" required />
-      <Button type="submit" disabled={busy || !code.trim()}>
+      <button type="submit" className={MAIN} disabled={busy || !code.trim()}>
         {busy ? 'Conectando…' : 'Conectar'}
-      </Button>
+      </button>
     </form>
   )
 }
