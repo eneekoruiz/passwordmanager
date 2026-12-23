@@ -191,5 +191,18 @@ describe('abrir el gestor con algo ya escrito', () => {
     expect(draftFromHash(`#/nueva?servicio=${'x'.repeat(500)}`)!.service.length).toBe(80)
     expect(draftFromHash('#/nueva')).toEqual({ service: '', user: '' })
     expect(draftFromHash('#/link/abc')).toBe(null)
+    expect(draftFromHash('#/nuevas?servicio=Netflix')).toBe(null)
+  })
+
+  it('un papel llega con sus fechas, y lo que no es una fecha o un importe se queda fuera', () => {
+    const paper = (query: string) => draftFromHash(`#/nueva?${query}`)!.item as unknown as Record<string, unknown>
+    const invoice = paper('tipo=factura&titulo=Port%C3%A1til&tienda=Una+tienda&importe=899,90&fecha=2026-12-20&caduca=2029-12-20')
+    expect([invoice.type, invoice.title, invoice.vendor, invoice.amount, invoice.purchaseDate, invoice.warrantyExpiry]).toEqual(['INVOICE', 'Portátil', 'Una tienda', '899,90', '2026-12-20', '2029-12-20'])
+    const id = paper('tipo=documento&titulo=DNI&caduca=2031-05-03')
+    expect([id.type, id.title, id.hasExpiry, id.expiryDate]).toEqual(['DOCUMENT', 'DNI', true, '2031-05-03'])
+    expect(paper('tipo=contrato&titulo=Alquiler&caduca=2027-08-31').period).toBe('Hasta 2027-08-31')
+    const wrong = paper('tipo=factura&titulo=X&importe=mucho&fecha=ayer&caduca=2029-99-99')
+    expect([wrong.amount, wrong.purchaseDate, wrong.warrantyExpiry]).toEqual(['', '', ''])
+    expect(draftFromHash('#/nueva?tipo=otra')!.item).toBe(undefined)
   })
 })

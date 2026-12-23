@@ -240,15 +240,26 @@ export function isSaved(secret: HelenSecret, identities: Identity[], items: Loca
 
 // ---------------------------------------------------------------- abrir el gestor con algo ya escrito
 
-/** Lo que trae la dirección `#/nueva?…`. Nunca lleva secretos: solo de qué es. */
+/** Lo que trae la dirección `#/nueva?…`. Nunca lleva secretos: solo de qué es, y de un papel, sus fechas. */
 export interface HelenDraft {
   service: string
   user: string
+  item?: LocalVaultItem
 }
 
 export function draftFromHash(hash: string): HelenDraft | null {
-  if (!hash.startsWith('#/nueva')) return null
+  if (!/^#\/nueva(?:\?|$)/.test(hash)) return null
   const query = new URLSearchParams(hash.split('?')[1] ?? '')
   const line = (name: string, max: number) => (query.get(name) ?? '').replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, '').trim().slice(0, max)
-  return { service: line('servicio', 80), user: line('usuario', 120) }
+  const day = (name: string) => (/^\d{4}-\d\d-\d\d$/.test(line(name, 11)) && !Number.isNaN(Date.parse(line(name, 11))) ? line(name, 11) : '')
+  const [title, until, kind] = [line('titulo', 80), day('caduca'), line('tipo', 20)]
+  const item =
+    kind === 'factura'
+      ? { ...createLocalVaultItem('INVOICE'), title, vendor: line('tienda', 80), amount: /^\d{1,9}(?:[.,]\d{1,2})?$/.test(line('importe', 13)) ? line('importe', 13) : '', purchaseDate: day('fecha'), warrantyExpiry: until }
+      : kind === 'documento'
+        ? { ...createLocalVaultItem('DOCUMENT'), title, hasExpiry: Boolean(until), expiryDate: until || null }
+        : kind === 'contrato'
+          ? { ...createLocalVaultItem('PAPERWORK'), title, period: until && `Hasta ${until}` }
+          : undefined
+  return { service: line('servicio', 80), user: line('usuario', 120), ...(item ? { item: item as LocalVaultItem } : {}) }
 }
