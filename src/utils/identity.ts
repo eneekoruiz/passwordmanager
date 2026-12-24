@@ -129,6 +129,15 @@ function isLegacyPlatform(value: unknown): value is {
   )
 }
 
+/**
+ * Lo que `createPlatform` no conoce (etiquetas, archivos, verificación, uso…) se conserva tal cual.
+ * Las claves del formato antiguo, no: ya están pasadas a `accessMethods`.
+ */
+function extrasOf(platform: Platform): Partial<Platform> {
+  const { authMethod, password, ssoProvider, ssoEmail, linkedGoogleAccount, email, phone, ...extras } = platform as Platform & LegacyAccount
+  return extras
+}
+
 export function normalizeIdentityRecord(record: unknown): Identity {
   if (
     typeof record === 'object' &&
@@ -141,8 +150,9 @@ export function normalizeIdentityRecord(record: unknown): Identity {
     return {
       ...identity,
       email: identity.email?.trim() || LOCAL_IDENTITY_EMAIL,
-      platforms: identity.platforms.map((platform) =>
-        createPlatform(platform.name, {
+      platforms: identity.platforms.map((platform) => ({
+        ...extrasOf(platform),
+        ...createPlatform(platform.name, {
           ...platform,
           title: platform.title ?? platform.name,
           accessMethods: normalizeAccessMethods(platform),
@@ -153,7 +163,7 @@ export function normalizeIdentityRecord(record: unknown): Identity {
           linkedPhone: platform.linkedPhone ?? null,
           twoFactorAuth: platform.twoFactorAuth ?? null,
         }),
-      ),
+      })),
     }
   }
 
