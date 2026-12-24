@@ -1,0 +1,27 @@
+name: Contras 2
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+    paths: [ "contras2/**", "src/**", "package*.json", ".github/workflows/contras2.yml" ]
+  pull_request:
+    branches: [ "main" ]
+    paths: [ "contras2/**", "src/**", "package*.json", ".github/workflows/contras2.yml" ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run test:2
+      - run: npm run build:2
