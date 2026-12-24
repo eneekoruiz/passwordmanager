@@ -17,7 +17,7 @@ npm run build:2   # deja la web en contras2/dist
 2. Deja **Root Directory** en la raíz (la v2 necesita `src/`). Pon:
    - Build Command: `npm run build:2`
    - Output Directory: `contras2/dist`
-3. Copia las variables `VITE_FIREBASE_*` del proyecto de la v1.
+3. Añade las cuatro variables `VITE_FIREBASE_*` (producción y preview). En el proyecto de la v1 están marcadas como sensibles y Vercel no las enseña: están en **Firebase → Configuración del proyecto → Tus apps → Configuración del SDK**. Vite las mete al compilar, así que después hay que volver a desplegar.
 4. En **Firebase → Authentication → Settings → Authorized domains**, añade el dominio nuevo.
 5. Para entrar con Google hace falta un paso más: en **Google Cloud → APIs y servicios → Credenciales**, abre el cliente web de OAuth y añade `https://TU-DOMINIO/__/auth/handler` a las URI de redirección. Con correo y contraseña no hace falta.
 
