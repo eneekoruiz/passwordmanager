@@ -10,7 +10,11 @@
     "test": "vitest run src",
     "test:e2e": "playwright test",
     "audit:system": "node scripts/audit-system.mjs",
-    "audit:all": "npm run audit:system && npm run build && npm test && npm run test:e2e"
+    "audit:all": "npm run audit:system && npm run build && npm test && npm run test:e2e",
+    "dev:2": "vite --config contras2/vite.config.js",
+    "demo:2": "vite --config contras2/vite.config.js --mode demo",
+    "build:2": "tsc -p contras2/tsconfig.json && vite build --config contras2/vite.config.js --configLoader runner",
+    "test:2": "vitest run --config contras2/vite.config.js"
   },
   "dependencies": {
     "@types/jszip": "^3.4.0",

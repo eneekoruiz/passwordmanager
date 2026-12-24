@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.contras2.tsbuildinfo",
+    "paths": {},
+    "types": ["vite/client"]
+  },
+  "include": ["src", "demo", "../src/vite-env.d.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}

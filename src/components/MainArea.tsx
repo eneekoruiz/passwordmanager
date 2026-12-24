@@ -1572,8 +1572,9 @@ export const MainArea = memo(function MainArea({
             initialAccount={editingPlatform.platform}
             onSave={async (platform, targetIdentityId) => {
               if (targetIdentityId && targetIdentityId !== editingPlatform.identityId) {
-                await onDeletePlatform(editingPlatform.identityId, editingPlatform.platform.id)
+                // Primero se guarda en el destino: si algo falla, la cuenta no se pierde.
                 await onAddPlatform(targetIdentityId, platform)
+                await onDeletePlatform(editingPlatform.identityId, editingPlatform.platform.id)
               } else {
                 await onUpdatePlatform(editingPlatform.identityId, editingPlatform.platform.id, platform)
               }
