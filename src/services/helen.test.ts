@@ -5,8 +5,13 @@ import { createIdentity, createPlatform } from '../utils/identity'
 import { normalizeLocalVaultItem } from '../utils/vaultItem'
 import {
   collectFromHelen,
+  accountKeys,
   draftFromHash,
   dropFromHelen,
+  forgetInHelen,
+  printOf,
+  sitesOf,
+  tellHelen,
   HELEN_ORIGIN,
   isSaved,
   itemFromLink,
@@ -204,5 +209,56 @@ describe('abrir el gestor con algo ya escrito', () => {
     const wrong = paper('tipo=factura&titulo=X&importe=mucho&fecha=ayer&caduca=2029-99-99')
     expect([wrong.amount, wrong.purchaseDate, wrong.warrantyExpiry]).toEqual(['', '', ''])
     expect(draftFromHash('#/nueva?tipo=otra')!.item).toBe(undefined)
+  })
+})
+
+// Los mismos ejemplos que en `tests/google/signups.test.ts` de Helen: los dos lados tienen que coincidir.
+describe('en qué sitios hay cuenta', () => {
+  const SALT = 'sal-de-prueba-0123456789'
+
+  it('cada sitio tiene un nombre, el mismo aquí y en Helen', async () => {
+    const same: Array<[string, string[]]> = [
+      ['Figma', ['figma']],
+      ['  Café Olé S.L. ', ['cafeolesl']],
+      ['figma.com', ['figmacom', 'figma']],
+      ['https://accounts.google.com/signin?x=1', ['accountsgooglecom', 'google']],
+      ['Amazon.es', ['amazones', 'amazon']],
+      ['mail.tienda.com.es', ['mailtiendacomes', 'tienda']],
+      ['ane@ejemplo.eus', ['ejemploeus', 'ejemplo']],
+      ['¿?', []],
+    ]
+    for (const [name, keys] of same) expect(accountKeys(name), name).toEqual(keys)
+    expect(await printOf(SALT, 'figma')).toBe('c19f173b4a8e8501')
+  })
+
+  const identity = (): Identity => ({
+    ...createIdentity('ane@example.com'),
+    platforms: [
+      createPlatform('Figma', { username: 'ane-secreta', notes: 'nota privada', accessMethods: [{ id: 'a', type: 'PASSWORD', password: 'caballo-Verde-77' }] }),
+      { ...createPlatform('Solo Aquí'), isLocalOnly: true },
+    ],
+  })
+
+  it('lo que sale son huellas: ni un nombre, usuario, correo ni contraseña', async () => {
+    await tellHelen({ code: CODE, privateKey: 'privada', share: true, salt: SALT }, sitesOf([identity()]))
+    const [{ url, init }] = box.calls
+    expect([url, init.method]).toEqual([`${HELEN_ORIGIN}/api/vault`, 'PATCH'])
+    expect(JSON.parse(String(init.body))).toEqual({ salt: SALT, known: [await printOf(SALT, 'figma')] })
+    for (const private_ of ['figma', 'Figma', 'ane', 'example.com', 'caballo', 'nota', 'privada', 'solo']) expect(String(init.body)).not.toContain(private_)
+  })
+
+  it('sin permiso no sale nada, y al decir que no Helen olvida', async () => {
+    await tellHelen({ code: CODE, privateKey: '' }, ['figma'])
+    await tellHelen({ code: CODE, privateKey: '', share: false, salt: SALT }, ['figma'])
+    expect(box.calls.length).toBe(0)
+    await forgetInHelen({ code: CODE, privateKey: '' })
+    expect([box.calls[0].init.method, JSON.parse(String(box.calls[0].init.body))]).toEqual(['DELETE', { known: true }])
+  })
+
+  it('la elección y la sal van con la conexión, y no salen más de 2.000', () => {
+    const link = { code: CODE, privateKey: 'clave', share: false, salt: SALT }
+    expect(linkFromItems([normalizeLocalVaultItem(itemFromLink(link))])).toEqual(link)
+    const many = { ...createIdentity('a@b.es'), platforms: Array.from({ length: 2100 }, (_, i) => createPlatform(`sitio ${i}`)) }
+    expect(sitesOf([many]).length).toBe(2000)
   })
 })

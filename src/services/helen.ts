@@ -18,6 +18,9 @@ export const HELEN_ORIGIN = 'https://mi-coach-nutricional.vercel.app'
 export interface HelenLink {
   code: string
   privateKey: string
+  /** Si se le puede decir en qué sitios hay cuenta. Sin definir: todavía no se ha preguntado, y no sale nada. */
+  share?: boolean
+  salt?: string
 }
 
 export interface HelenSecret {
@@ -39,7 +42,7 @@ export class HelenError extends Error {
 
 const CODE = /^hlv_[\w-]{75}$/
 
-async function ask(code: string, method: 'GET' | 'PUT' | 'DELETE', body?: object): Promise<unknown> {
+async function ask(code: string, method: 'GET' | 'PUT' | 'PATCH' | 'DELETE', body?: object): Promise<unknown> {
   let response: Response
   try {
     response = await fetch(`${HELEN_ORIGIN}/api/vault`, {
@@ -76,6 +79,12 @@ export function itemFromLink(link: HelenLink): LocalVaultItem {
     customFields: [
       { id: 'code', key: 'Código', value: link.code, protected: true },
       { id: 'key', key: 'Clave privada', value: link.privateKey, protected: true },
+      ...(link.share === undefined
+        ? []
+        : [
+            { id: 'share', key: 'Decirle en qué sitios hay cuenta', value: link.share ? 'sí' : 'no', protected: true },
+            { id: 'salt', key: 'Sal de las huellas', value: link.salt ?? '', protected: true },
+          ]),
     ],
   } as LocalVaultItem
 }
@@ -83,7 +92,9 @@ export function itemFromLink(link: HelenLink): LocalVaultItem {
 export function linkFromItems(items: LocalVaultItem[]): HelenLink | null {
   const fields = items.find((item) => item.id === HELEN_ITEM_ID)?.customFields ?? []
   const value = (id: string) => fields.find((field) => field.id === id)?.value ?? ''
-  return CODE.test(value('code')) && value('key') ? { code: value('code'), privateKey: value('key') } : null
+  if (!CODE.test(value('code')) || !value('key')) return null
+  const share = value('share')
+  return { code: value('code'), privateKey: value('key'), ...(share ? { share: share === 'sí', salt: value('salt') } : {}) }
 }
 
 /** Una pareja de claves solo para esto: de aquí sale la pública y nada más. */
@@ -101,6 +112,56 @@ export async function unlinkHelen({ code }: HelenLink): Promise<void> {
   await ask(code, 'DELETE', { unlink: true }).catch((error: unknown) => {
     if (!(error instanceof HelenError && error.status === 401)) throw error
   })
+}
+
+// ---------------------------------------------------------------- en qué sitios hay cuenta
+
+/** El nombre de un sitio tal como los dos lo escriben antes de su huella: el mismo que en `lib/accounts.ts` de Helen. */
+const canonical = (name: string): string =>
+  name
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+
+/** Todo el nombre y, si es un dominio, también su palabra («figma» de accounts.figma.com). */
+export function accountKeys(text: string): string[] {
+  const host = /^(?:https?:\/\/)?(?:[^\s/@]*@)?((?:[\p{L}\p{N}-]+\.)+\p{L}{2,})(?:[:/?#]\S*)?$/iu.exec(text.trim())?.[1]
+  if (!host) return [canonical(text)].filter(Boolean)
+  const parts = host.split('.')
+  const second = parts.length > 2 && /^(?:com|co|net|org|gob|edu|ac)$/i.test(parts[parts.length - 2])
+  return [...new Set([canonical(host), canonical(parts[parts.length - (second ? 3 : 2)])])].filter(Boolean)
+}
+
+const MOST = 2000
+
+export async function printOf(salt: string, name: string): Promise<string> {
+  const bytes = (text: string) => new TextEncoder().encode(text)
+  const key = await crypto.subtle.importKey('raw', bytes(salt), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const signed = new Uint8Array(await crypto.subtle.sign('HMAC', key, bytes(name)))
+  return Array.from(signed.slice(0, 8), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** Los nombres de los sitios, y nada más de cada cuenta. Las que no salen de este dispositivo tampoco salen por aquí. */
+export function sitesOf(identities: Identity[]): string[] {
+  const names = identities
+    .flatMap((identity) => identity.platforms)
+    .filter((platform) => !platform.isLocalOnly)
+    .flatMap(({ name }) => [...accountKeys(name), ...accountKeys(getCanonicalPlatformName(name))])
+  return [...new Set(names)].sort().slice(0, MOST)
+}
+
+export const newSalt = (): string => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+
+/** Sin permiso no sale nada. */
+export async function tellHelen({ code, share, salt }: HelenLink, sites: string[]): Promise<void> {
+  if (!share || !salt) return
+  const known = await Promise.all(sites.map((site) => printOf(salt, site)))
+  await ask(code, 'PATCH', { salt, known: known.sort() })
+}
+
+/** Que olvide lo que se le había dicho. */
+export async function forgetInHelen({ code }: HelenLink): Promise<void> {
+  await ask(code, 'DELETE', { known: true })
 }
 
 // ---------------------------------------------------------------- lo que llega

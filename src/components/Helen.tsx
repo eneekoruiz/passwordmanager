@@ -3,16 +3,21 @@ import { useVault } from '../context/VaultContext'
 import {
   collectFromHelen,
   dropFromHelen,
+  forgetInHelen,
   HELEN_ITEM_ID,
   HELEN_ORIGIN,
   isSaved,
   itemFromLink,
   linkFromItems,
+  newSalt,
   pairWithHelen,
   placesFor,
   putInPlace,
+  sitesOf,
+  tellHelen,
   unlinkHelen,
   wifiFrom,
+  type HelenLink,
   type HelenSecret,
 } from '../services/helen'
 import type { Identity, LocalVaultItem } from '../types'
@@ -23,13 +28,19 @@ import { useToast } from './ui/ToastProvider'
 const MAIN = 'vault-button-primary min-h-11 rounded-2xl px-5 text-sm font-bold text-white transition-transform active:scale-95 disabled:opacity-50'
 const PLAIN = 'min-h-11 rounded-2xl bg-slate-100 px-4 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
 
+const SHARE = 'Solo le llega una huella de cada nombre, nunca usuarios ni contraseñas. Así no te avisa de las que ya están.'
+/** Lo que se espera sin cambios antes de contárselo: así no sale una petición por cada toque. */
+const CALM = 4_000
+
 const nameOf = ({ what, service }: HelenSecret) => `${what === 'contraseña' ? 'una' : 'un'} ${what} de ${service}`
 
 /** Avisa de lo que se ha guardado desde Helen. Nada entra en la bóveda sin tocar Guardar. */
 export function HelenInbox() {
   const { identities, localItems, isVaultLoaded, saveIdentity, saveLocalItem } = useVault()
   const { showToast } = useToast()
-  const { code = '', privateKey = '' } = linkFromItems(localItems) ?? {}
+  const link = linkFromItems(localItems)
+  const { code = '', privateKey = '', share, salt } = link ?? {}
+  const choose = useShare()
   const [secrets, setSecrets] = useState<HelenSecret[]>([])
   const [broken, setBroken] = useState<string[]>([])
   const [later, setLater] = useState(false)
@@ -69,6 +80,14 @@ export function HelenInbox() {
     setSecrets((all) => all.filter((secret) => !saved.includes(secret)))
   }, [secrets, identities, localItems, isVaultLoaded, code, privateKey])
 
+  // Con permiso, al abrir la bóveda y cuando cambian las cuentas. Si falla, no molesta: irá la próxima vez.
+  const sites = useMemo(() => JSON.stringify(sitesOf(identities)), [identities])
+  useEffect(() => {
+    if (!isVaultLoaded || !share) return
+    const timer = setTimeout(() => void tellHelen({ code, privateKey, share, salt }, JSON.parse(sites) as string[]).catch(() => {}), CALM)
+    return () => clearTimeout(timer)
+  }, [sites, isVaultLoaded, code, privateKey, share, salt])
+
   const discard = async (id: string) => {
     try {
       await dropFromHelen({ code, privateKey }, id)
@@ -81,14 +100,28 @@ export function HelenInbox() {
 
   const [secret] = secrets
   const total = secrets.length + broken.length
-  if (!code || later || !total) return null
+  const asking = Boolean(link) && share === undefined && isVaultLoaded
+  if (!link || ((later || !total) && !asking)) return null
   return (
     <section
       aria-label="De Helen"
       aria-live="polite"
       className="fixed inset-x-3 bottom-[calc(max(.7rem,env(safe-area-inset-bottom))_+_5rem)] z-[80] mx-auto max-h-[70dvh] max-w-md overflow-y-auto rounded-3xl border border-border-subtle bg-surface-elevated p-5 text-left shadow-2xl lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-[400px]"
     >
-      {secret ? (
+      {later || !total ? (
+        <>
+          <h2 className="text-base font-bold text-text-primary dark:text-white">¿Le digo a Helen en qué sitios tienes cuenta?</h2>
+          <p className="mt-1 text-sm text-text-secondary">{SHARE}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button type="button" className={MAIN} onClick={() => void choose(link, true)}>
+              Sí
+            </button>
+            <button type="button" className={PLAIN} onClick={() => void choose(link, false)}>
+              No
+            </button>
+          </div>
+        </>
+      ) : secret ? (
         <Notice
           key={secret.id}
           secret={secret}
@@ -108,6 +141,22 @@ export function HelenInbox() {
       )}
     </section>
   )
+}
+
+/** Guarda la elección junto a la conexión, para que valga en todos los dispositivos. Al decir que no, Helen olvida. */
+function useShare() {
+  const { saveLocalItem } = useVault()
+  const { showToast } = useToast()
+  return async (link: HelenLink, share: boolean) => {
+    try {
+      if (!share) await forgetInHelen(link)
+      await saveLocalItem(itemFromLink({ ...link, share, salt: link.salt || newSalt() }))
+    } catch (error) {
+      // Si no había nada que olvidar, que Helen no conteste no impide guardar el no.
+      if (!share && link.share === undefined) await saveLocalItem(itemFromLink({ ...link, share, salt: newSalt() })).catch(() => {})
+      else showToast(getFriendlyErrorMessage(error, 'No se ha podido. Prueba otra vez.'), 'error')
+    }
+  }
 }
 
 function Notice({ secret, more, onSave, onDiscard, onLater }: {
@@ -173,6 +222,7 @@ export function HelenLinkSettings() {
   const { localItems, saveLocalItem, deleteLocalItem } = useVault()
   const { showToast } = useToast()
   const link = linkFromItems(localItems)
+  const choose = useShare()
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [sure, setSure] = useState(false)
@@ -209,6 +259,13 @@ export function HelenLinkSettings() {
         <p className="text-sm leading-relaxed text-text-secondary">
           Conectado. Lo que guardes desde Helen llega cifrado con una clave que solo está en esta bóveda, y aquí decides si lo guardas. Helen no puede ver nada de lo que hay dentro.
         </p>
+        <label className="flex min-h-11 items-start gap-3 text-sm leading-relaxed text-text-secondary">
+          <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={link.share === true} disabled={busy} onChange={(event) => void choose(link, event.target.checked)} />
+          <span>
+            <span className="block font-semibold text-text-primary dark:text-white">Decirle en qué sitios tienes cuenta</span>
+            {SHARE}
+          </span>
+        </label>
         <button
           type="button"
           className={PLAIN}
