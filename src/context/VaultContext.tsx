@@ -1185,7 +1185,12 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   const addPlatform = useCallback(
     async (identityId: string, platform: Platform) => {
-      const identity = identities.find((item) => item.id === identityId)
+      // Una identidad creada en este mismo guardado aún no está en el estado de React: se busca en disco.
+      const identity =
+        identities.find((item) => item.id === identityId) ??
+        (currentProfileId
+          ? (await storeRef.current.loadAllIdentities(currentProfileId)).find((item) => item.id === identityId)
+          : undefined)
       if (!identity) throw new Error('La identidad seleccionada ya no existe.')
       await saveIdentity({
         ...identity,
@@ -1194,7 +1199,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       setHasUnsyncedChanges(true)
       triggerCloudSync()
     },
-    [identities, saveIdentity],
+    [currentProfileId, identities, saveIdentity],
   )
 
   const updatePlatform = useCallback(
