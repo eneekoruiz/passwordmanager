@@ -11,8 +11,18 @@ export interface FileAttachment {
   size: number
   mimeType: string
   uploadedAt: string
+  /** Trozos subidos a la nube. Cero: solo está en el dispositivo donde se guardó. */
   chunks: number
   role?: 'front' | 'back' | 'main'
+  /**
+   * Llave propia del archivo (AES-256 en base64). Va dentro de la bóveda, cifrada con ella, así que el archivo se
+   * sigue abriendo aunque cambie la contraseña maestra. Los antiguos no la llevan: se cifraron con la clave maestra.
+   */
+  key?: string
+  /** Una tarjeta escaneada: recortada, enderezada y sin fondo. */
+  isScan?: boolean
+  /** Escaneada, pero con los números tapados mientras no se pide verlos. */
+  isMasked?: boolean
 }
 
 export interface CustomFieldEntry {

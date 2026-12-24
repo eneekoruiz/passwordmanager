@@ -1,13 +1,14 @@
 import { useState, useRef } from 'react'
 import { ConfirmModal } from './ConfirmModal'
 import { useVault } from '../../context/VaultContext'
-import { StorageService, type DocumentMetadata } from '../../services/StorageService'
+import { StorageService } from '../../services/StorageService'
 import { useToast } from './ToastProvider'
-import { DocumentTemplateType } from '../../types'
+import { DocumentTemplateType, type FileAttachment } from '../../types'
+import { importFileKey, newFileKey } from '../../utils/fileKey'
 
 interface AttachmentsListProps {
-  attachments: DocumentMetadata[]
-  onAttachmentsChange?: (attachments: DocumentMetadata[]) => void
+  attachments: FileAttachment[]
+  onAttachmentsChange?: (attachments: FileAttachment[]) => void
   onUploadingChange?: (isUploading: boolean) => void
   readOnly?: boolean
   templateType?: DocumentTemplateType
@@ -77,7 +78,8 @@ export function AttachmentsList({ attachments, onAttachmentsChange, onUploadingC
     try {
       setIsUploading(role || true)
       onUploadingChange?.(true)
-      const metadata = await StorageService.uploadDocument(cloudUserId, masterKey, file, role)
+      const key = newFileKey()
+      const metadata = { ...(await StorageService.uploadDocument(cloudUserId, await importFileKey(key), file, role)), key }
       
       // Si el archivo tiene un rol específico, deberíamos reemplazar el existente con el mismo rol
       let newAttachments = [...attachments]
@@ -128,9 +130,9 @@ export function AttachmentsList({ attachments, onAttachmentsChange, onUploadingC
     }
   }
 
-  const [pendingDeleteAttachment, setPendingDeleteAttachment] = useState<DocumentMetadata | null>(null)
+  const [pendingDeleteAttachment, setPendingDeleteAttachment] = useState<FileAttachment | null>(null)
 
-  const handleDelete = (attachment: DocumentMetadata) => {
+  const handleDelete = (attachment: FileAttachment) => {
     setPendingDeleteAttachment(attachment)
   }
 
@@ -148,11 +150,14 @@ export function AttachmentsList({ attachments, onAttachmentsChange, onUploadingC
     }
   }
 
-  const handleDownloadOrView = async (attachment: DocumentMetadata) => {
+  const handleDownloadOrView = async (attachment: FileAttachment) => {
     if (!masterKey || !cloudUserId) return
     try {
       setDownloadingId(attachment.id)
-      const { blob, metadata } = await StorageService.downloadDocument(cloudUserId, attachment.id, masterKey)
+      const key = attachment.key ? await importFileKey(attachment.key) : masterKey
+      const { blob: data } = await StorageService.downloadDocument(cloudUserId, attachment.id, key)
+      const metadata = attachment
+      const blob = data.slice(0, data.size, metadata.mimeType)
       const url = URL.createObjectURL(blob)
       const isViewable =
         (metadata.mimeType.startsWith('image/') && metadata.mimeType !== 'image/svg+xml') ||
@@ -176,8 +181,8 @@ export function AttachmentsList({ attachments, onAttachmentsChange, onUploadingC
     }
   }
 
-  const renderAttachmentItem = (attachment: DocumentMetadata) => {
-    const uploadedAt = (attachment as DocumentMetadata & { uploadedAt?: string }).uploadedAt
+  const renderAttachmentItem = (attachment: FileAttachment) => {
+    const uploadedAt = (attachment as FileAttachment & { uploadedAt?: string }).uploadedAt
     return (
       <li
         key={attachment.id}
