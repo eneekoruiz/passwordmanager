@@ -84,7 +84,7 @@ Lo que se ve mal en el móvil:
 
 Qué respetar:
 
-- **Solo cambia cómo se ve.** La v1 le gusta y la usa a diario: no tocar cómo se entra, se cifra ni se recupera el acceso. Mejor sacar las pantallas a archivos pequeños y dejar la lógica donde está.
+- **Solo cambia cómo se ve.** La v1 le gusta: no tocar cómo se entra, se cifra ni se recupera el acceso. Mejor sacar las pantallas a archivos pequeños y dejar la lógica donde está.
 - Que se note que es de la misma familia que Contras 2 sin ser una copia. `contras2/src/lock/LockScreen.tsx` ya resuelve los mismos casos y sirve de guía.
 - Revisar todos los estados, en claro y en oscuro, a 320 y 390 px de ancho: entrar, crear cuenta, recuperar, escribir la maestra, contraseña mal puesta, sin conexión y cargando.
 - `tests/e2e/onboarding.spec.ts` busca los textos de ahora («Hola de nuevo», «Google (Método secundario)»…). Al cambiarlos, hay que cambiarlos también ahí.
