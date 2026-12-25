@@ -382,8 +382,9 @@ function rate(rough: Quad, support: number, fill: number, width: number, height:
   const ratio = ratioOf(quad)
   if (ratio < 1.12 || ratio > 2.15) return null
   const shape = 1 - Math.min(1, Math.abs(Math.log(ratio / CARD)) / 0.45)
-  const square = 1 - Math.max(...angles(quad).map((angle) => Math.abs(angle - 90))) / 45
-  return { quad, score: support * 0.55 + shape * 0.25 + square * 0.12 + (fill - 0.7) * 0.27 }
+  // Hecha desde arriba, las esquinas son casi rectas: una torcida suele ser un lado puesto en la sombra.
+  const square = Math.max(0, 1 - Math.max(...angles(quad).map((angle) => Math.abs(angle - 90))) / 30)
+  return { quad, score: support * 0.5 + shape * 0.2 + square * 0.22 + (fill - 0.7) * 0.27 }
 }
 
 // ---- Todo junto ------------------------------------------------------------------------------------------
