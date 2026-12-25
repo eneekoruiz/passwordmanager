@@ -1,11 +1,16 @@
 import { createRoot } from 'react-dom/client'
 import '../../src/index.css'
-import './wallet.css'
+import './styles/base.css'
+import './styles/shared.css'
+import './styles/objects.css'
+import './styles/wallet.css'
+import './styles/forms.css'
 import { ErrorBoundary } from '../../src/components/ErrorBoundary'
 import { ToastProvider } from '../../src/components/ui/ToastProvider'
 import { ThemeProvider } from '../../src/context/ThemeContext'
 import { logUnexpectedError } from '../../src/utils/errors'
 import App from './App'
+import { printGrain } from './objects/grain'
 
 // Tras un despliegue, una pestaña abierta puede pedir trozos que ya no existen: se recarga una vez.
 window.addEventListener('vite:preloadError', (event) => {
@@ -16,8 +21,8 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload()
 })
 
-// Sin StrictMode a propósito: en desarrollo monta dos veces, y el formulario compartido vacía
-// sus campos al desmontarse. Con StrictMode se editaría (y guardaría) una cuenta en blanco.
+printGrain()
+
 createRoot(document.getElementById('root')!).render(
   <ThemeProvider>
     <ErrorBoundary>
