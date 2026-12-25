@@ -10,7 +10,7 @@ Copia esto:
 
 ## Dónde está
 
-- Rama `claude/contras-2-rediseno`, sin fusionar. En `main` está la primera Contras 2, la que no gustó («parece hecha por una IA, vieja, fea»).
+- El rediseño está en `main` y desplegado desde el 25 de diciembre de 2026. Se sigue trabajando en la rama `claude/contras-2-rediseno`.
 - Fusionar en `main` despliega solo los tres proyectos de Vercel (las dos webs de la v1 y Contras 2). **No se fusiona sin que Eneko lo diga.**
 - Qué es cada carpeta, cómo funciona el escáner y en qué se aparta de la v1: `contras2/README.md`.
 
@@ -29,7 +29,7 @@ En la demo: `?cerrada` empieza en la cerradura, `?conflicto` simula cambios de o
 3. Escanear sus tarjetas de verdad (una o todas en una foto), quitarles el fondo y poder enseñar la imagen sobre blanco o negro. También Wi-Fi y claves de API.
 4. Historial: al renovar el DNI, el anterior pasa atrás con su foto y sus fechas, y se ven todos.
 
-Las cuatro cosas están hechas en esta rama.
+Las cuatro cosas están hechas. La primera Contras 2 no le gustó: «parece hecha por una IA, vieja, fea».
 
 ## Comprobado
 
@@ -48,9 +48,8 @@ Las cuatro cosas están hechas en esta rama.
 ## Pendiente de Eneko
 
 - [ ] En Vercel, en el proyecto de Contras 2, faltaban `VITE_FIREBASE_API_KEY` y `VITE_FIREBASE_APP_ID`. Las pega él (que no las mande por chat) y hay que volver a desplegar.
-- [ ] Decir que sí a fusionar. Al hacerlo la v1 recibe también los arreglos de abajo.
 
-## Lo que esta rama cambia en la v1
+## Lo que el rediseño cambió en la v1
 
 - Al abrir la bóveda se perdían las etiquetas, los archivos, la marca «solo en este dispositivo» y las fechas de uso (`src/utils/identity.ts`). Lo ya perdido no vuelve.
 - Los archivos adjuntos se cifraban con la contraseña maestra y dejaban de abrirse al cambiarla. Ahora cada uno lleva su llave. El cambio de contraseña de la v1 todavía no rescata los antiguos; el de Contras 2 sí (`files/rekey.ts`).
