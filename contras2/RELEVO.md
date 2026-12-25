@@ -6,7 +6,7 @@ Para quien siga con esto, sea persona o IA. Estado a 25 de diciembre de 2026.
 
 Copia esto:
 
-> Sigue con Contras 2, en el repo eneekoruiz/passwordmanager, rama `claude/contras-2-rediseno`. Lee antes `contras2/RELEVO.md` y `contras2/README.md`. Arranca la demo con `npm install && npm run demo:2` y míralo en tamaño de móvil antes de cambiar nada. No rompas la v1, no fusiones en `main` sin que yo lo diga y no me pidas claves por el chat. Empieza por «Sin comprobar» y sigue por «Ideas», en ese orden. Sube cada cosa a la rama en cuanto funcione y pase los tests.
+> Sigue con Contras 2, en el repo eneekoruiz/passwordmanager, rama `claude/contras-2-rediseno`. Lee antes `contras2/RELEVO.md` y `contras2/README.md`. Arranca la demo con `npm install && npm run demo:2` y míralo en tamaño de móvil antes de cambiar nada. No rompas la v1, no fusiones en `main` sin que yo lo diga y no me pidas claves por el chat. Empieza por el login de la v1, sigue por «Sin comprobar» y luego por «Ideas». Sube cada cosa a la rama en cuanto funcione y pase los tests.
 
 ## Dónde está
 
@@ -66,6 +66,29 @@ Encontrados al reutilizar su código. Preguntar antes de tocarlos.
 - «Ocultar la contraseña» en un enlace solo la tapa: quien lo recibe la tiene igual.
 - El generador de frases usa 24 palabras: muy fácil de adivinar.
 - `normalizeAccount` pierde el segundo paso por correo.
+
+## Lo siguiente, pedido por Eneko: rediseñar el login de la v1
+
+Es el de la Contras normal, no el de Contras 2. Sus palabras: «es muy muy feo la verdad». Va antes que las ideas de abajo.
+
+Está en `src/components/UnlockScreen.tsx` (más de mil líneas: entrar, crear cuenta, recuperar el acceso, contraseña maestra, huella y llave física) y en `src/components/VaultLoaderScreen.tsx` («Abriendo tu bóveda»).
+
+Lo que se ve mal en el móvil:
+
+- «Entrar con correo», apagado, es texto blanco sobre blanco: parece que falta el botón.
+- El hueco de la contraseña usa otra letra y el texto sale cortado («Escribe tu contraseña de acces»).
+- La nota amarilla con la bombilla pesa más que el formulario, y habla de la contraseña maestra cuando todavía no se ha pedido.
+- «Google (Método secundario)» es jerga. Basta con «Entrar con Google».
+- Cada etiqueta va a su manera: una en mayúsculas y la otra no.
+- La tarjeta flota sobre un degradado menta sin relación con nada, y antes de entrar sale «Abriendo tu bóveda» con un porcentaje, aunque no se esté abriendo ninguna.
+
+Qué respetar:
+
+- **Solo cambia cómo se ve.** La v1 le gusta y la usa a diario: no tocar cómo se entra, se cifra ni se recupera el acceso. Mejor sacar las pantallas a archivos pequeños y dejar la lógica donde está.
+- Que se note que es de la misma familia que Contras 2 sin ser una copia. `contras2/src/lock/LockScreen.tsx` ya resuelve los mismos casos y sirve de guía.
+- Revisar todos los estados, en claro y en oscuro, a 320 y 390 px de ancho: entrar, crear cuenta, recuperar, escribir la maestra, contraseña mal puesta, sin conexión y cargando.
+- `tests/e2e/onboarding.spec.ts` busca los textos de ahora («Hola de nuevo», «Google (Método secundario)»…). Al cambiarlos, hay que cambiarlos también ahí.
+- Enseñárselo a Eneko antes de fusionar: `main` despliega la v1.
 
 ## Ideas, por orden de lo que aportan
 
