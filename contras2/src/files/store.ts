@@ -105,6 +105,19 @@ export async function openFile(file: FileAttachment, access: Access): Promise<Bl
   return typed
 }
 
+/** El archivo tal como está guardado, cifrado, para la copia de seguridad. Si solo está en la nube, se baja. */
+export async function sealedFile(file: FileAttachment, access: Access): Promise<Uint8Array | null> {
+  const local = await read(file.id)
+  if (local) return local
+  try {
+    await openFile(file, access)
+  } catch {
+    return null
+  }
+  return (await read(file.id)) ?? null
+}
+export const keepSealed = write
+
 export async function deleteFile(file: FileAttachment, access: Access): Promise<void> {
   if (file.chunks > 0) {
     if (!access.uid) throw new Error('Para borrarlo también de la nube hay que tener la sesión abierta.')

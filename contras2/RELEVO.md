@@ -2,6 +2,12 @@
 
 Para quien siga con esto, sea persona o IA. Estado a 25 de diciembre de 2026.
 
+## Para empezar con otra IA
+
+Copia esto:
+
+> Sigue con Contras 2, en el repo eneekoruiz/passwordmanager, rama `claude/contras-2-rediseno`. Lee antes `contras2/RELEVO.md` y `contras2/README.md`. Arranca la demo con `npm install && npm run demo:2` y míralo en tamaño de móvil antes de cambiar nada. No rompas la v1, no fusiones en `main` sin que yo lo diga y no me pidas claves por el chat. Empieza por «Sin comprobar» y sigue por «Ideas», en ese orden. Sube cada cosa a la rama en cuanto funcione y pase los tests.
+
 ## Dónde está
 
 - Rama `claude/contras-2-rediseno`, sin fusionar. En `main` está la primera Contras 2, la que no gustó («parece hecha por una IA, vieja, fea»).
@@ -36,6 +42,7 @@ Las cuatro cosas están hechas en esta rama.
 
 - [ ] **Nada con Firebase de verdad**: entrar, sincronizar, subir y bajar fotos (`files/store.ts`, `useFileUploads`) y crear o abrir enlaces (`share/links.ts`). Aquí no había claves.
 - [ ] **Un móvil de verdad**: hacer la foto con la cámara, fotos HEIC del iPhone, compartir la imagen, que la pantalla no se apague al enseñar, el brillo al mover el móvil y la barra de arriba con la app instalada.
+- [ ] **La copia de seguridad completa, a mano** (`files/backup.ts`). Es lo último que se hizo: tiene tests con cifrado de verdad, pero falta descargar una desde los ajustes, recuperarla en otro navegador y mirar que están las fotos y lo de «solo en este dispositivo».
 - [ ] Fotos reales de tarjetas. El escáner se ha afinado con fotos dibujadas: acierta casi todas; falla con una tarjeta del mismo color que la mesa, y ahí se ajustan las esquinas a mano.
 
 ## Pendiente de Eneko
@@ -54,6 +61,7 @@ Las cuatro cosas están hechas en esta rama.
 
 Encontrados al reutilizar su código. Preguntar antes de tocarlos.
 
+- La copia cifrada de la v1 deja fuera, sin avisar, lo que es «solo en este dispositivo», y al recuperar una copia lo borra. En Contras 2 ya va dentro, con las fotos, y al recuperar se queda lo que solo estaba aquí.
 - El Autopilot da por verificadas las contraseñas sin probarlas, cambia la fecha de todas en cada entrada (y eso provoca conflictos entre aparatos) y añade unas 24 cuentas vacías la primera vez en cada navegador.
 - «Compartir con usuario de Contras» no puede funcionar: nadie publica su llave pública. Por eso en Contras 2 solo está el enlace.
 - «Ocultar la contraseña» en un enlace solo la tapa: quien lo recibe la tiene igual.
@@ -63,12 +71,11 @@ Encontrados al reutilizar su código. Preguntar antes de tocarlos.
 ## Ideas, por orden de lo que aportan
 
 1. **Leer la tarjeta al escanear**: sacar el nombre, el número y la caducidad de la foto (Tesseract.js servido desde la propia app, nunca en un servidor). Hoy se escriben a mano.
-2. **Avisos de caducidad** con notificaciones, no solo dentro de la app.
+2. **Avisos de caducidad** fuera de la app. Lo más sencillo, sin servidor: un botón que descargue un `.ics` con la fecha y un aviso, y lo guarda el calendario del móvil.
 3. **La cámara dentro de la app**, con el marco siguiendo la tarjeta. Hay que abrir `camera=(self)` en `vercel.json`.
-4. **Códigos de barras y QR**: reconocerlos al escanear y volver a dibujarlos nítidos al enseñar la tarjeta de la biblioteca o del súper.
+4. **Códigos de barras y QR**: reconocerlos al escanear (`@zxing/library`, que es solo JS y no obliga a tocar la CSP) y volver a dibujarlos nítidos al enseñar la tarjeta de la biblioteca o del súper. `uqr` ya está para los QR.
 5. Un modo «Enseñar» con varias tarjetas elegidas, para pasar de una a otra sin entrar en la cartera.
-6. Incluir las fotos en la copia de seguridad cifrada. Ahora la copia no las lleva, y lo dice.
-7. Pasar los tests de pantalla que se hicieron a mano (renovar, historial, escanear, compartir) a Playwright, en `tests/`.
+6. Pasar los tests de pantalla que se hicieron a mano (renovar, historial, escanear, compartir) a Playwright, en `tests/`.
 
 ## Cosas que muerden
 

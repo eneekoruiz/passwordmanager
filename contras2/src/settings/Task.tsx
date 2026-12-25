@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { HelenLinkSettings } from '../../../src/components/Helen'
 import { useToast } from '../../../src/components/ui/ToastProvider'
 import { useVault } from '../../../src/context/VaultContext'
@@ -6,6 +6,8 @@ import { getFriendlyErrorMessage } from '../../../src/utils/errors'
 import { buildAgentVaultJson, buildPlaintextCsv, buildPlaintextJson, downloadPlaintextFile, downloadPlaintextZip } from '../../../src/utils/exportVault'
 import { evaluatePassword } from '../../../src/utils/security'
 import { AreaField, Chips, SecretField, TextField } from '../forms/fields'
+import { makeBackup, restoreBackup } from '../files/backup'
+import { downloadBlob } from '../ui/download'
 import { rekeyOldFiles } from '../files/rekey'
 import { useFileAccess } from '../files/useFiles'
 import type { TravelMode } from '../hooks/useTravelMode'
@@ -27,6 +29,8 @@ const today = () => new Date().toISOString().slice(0, 10)
 /** Cada ajuste que pide la contraseña maestra. */
 export function Task({ name, travel, onDone }: { name: TaskName; travel: TravelMode; onDone: () => void }) {
   const vault = useVault()
+  const latest = useRef(vault)
+  latest.current = vault
   const access = useFileAccess()
   const [next, setNext] = useState('')
   const [again, setAgain] = useState('')
@@ -113,12 +117,14 @@ export function Task({ name, travel, onDone }: { name: TaskName; travel: TravelM
   if (name === 'backup') {
     return (
       <Ask
-        text="Se descarga un archivo con todas tus cuentas y cosas, cifrado. Para abrirlo hará falta la contraseña maestra de ahora. Las fotos y los archivos adjuntos no van dentro."
+        text="Se descarga un archivo cifrado con todo: tus cuentas, tus cosas, también las que están solo en este dispositivo, y las fotos y archivos. Para abrirlo hará falta la contraseña maestra de ahora."
         action="Descargar la copia"
         done="Copia descargada."
         run={async (password) => {
           await verify(password)
-          downloadPlaintextFile(await vault.exportBackup(password), `contras_copia_${today()}.json`, 'application/json')
+          const { blob, missing } = await makeBackup(vault, access, password)
+          downloadBlob(blob, `contras_copia_${today()}.json`)
+          if (missing > 0) return `Copia descargada, pero ${missing === 1 ? 'un archivo no va' : `${missing} archivos no van`} dentro: no ${missing === 1 ? 'está' : 'están'} en este dispositivo.`
         }}
         onDone={onDone}
       />
@@ -129,11 +135,11 @@ export function Task({ name, travel, onDone }: { name: TaskName; travel: TravelM
     return (
       <Ask
         label="Contraseña maestra que tenía la copia"
-        text="Lo que hay ahora en la cartera se cambia por lo que hay en la copia."
+        text="Lo que hay ahora en la cartera se cambia por lo que hay en la copia. Lo que tengas solo en este dispositivo y no esté en ella se queda."
         action="Recuperar"
         done="Copia recuperada."
         isReady={file !== null}
-        run={async (password) => vault.importBackup(await file!.text(), password)}
+        run={async (password) => restoreBackup(() => latest.current, await file!.text(), password)}
         onDone={onDone}
       >
         <label className="c2-pick">
@@ -182,6 +188,7 @@ interface AskProps {
   /** No hace falta la contraseña maestra. */
   isFree?: boolean
   isReady?: boolean
+  /** Si devuelve un texto, se dice ese en vez de `done`. */
   run: (password: string) => Promise<unknown>
   onDone: () => void
   children?: ReactNode
@@ -197,8 +204,8 @@ function Ask({ text, action, done, label = 'Contraseña maestra', isFree, isRead
     setIsBusy(true)
     await new Promise((resolve) => window.setTimeout(resolve, 40))
     try {
-      await run(password)
-      showToast(done, 'success')
+      const said = await run(password)
+      showToast(typeof said === 'string' ? said : done, 'success')
       onDone()
     } catch (error) {
       showToast(getFriendlyErrorMessage(error, 'No se pudo. Prueba otra vez.'), 'error')

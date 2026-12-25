@@ -5,6 +5,7 @@ import { useToast } from '../../../src/components/ui/ToastProvider'
 import { getFriendlyErrorMessage } from '../../../src/utils/errors'
 import { openFile } from '../files/store'
 import { useFileAccess } from '../files/useFiles'
+import { downloadBlob } from '../ui/download'
 import { ClipIcon } from '../ui/icons'
 import { ShowCard } from './ShowCard'
 
@@ -18,17 +19,6 @@ export function fileSize(bytes: number): string {
 }
 const isPicture = (type: string) => type.startsWith('image/') && type !== 'image/svg+xml'
 
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
-
 /** Con el menú de compartir del móvil si lo hay; si no, se descarga. */
 export async function savePicture(blob: Blob, name: string) {
   const file = new File([blob], name, { type: blob.type })
@@ -39,7 +29,7 @@ export async function savePicture(blob: Blob, name: string) {
       if (error instanceof Error && error.name === 'AbortError') return
     }
   }
-  download(blob, name)
+  downloadBlob(blob, name)
 }
 
 /** Las imágenes se ven aquí mismo; lo demás se descarga ya descifrado. */
@@ -53,7 +43,7 @@ export function useFileViewer() {
     if (isPicture(file.mimeType)) return setShown(file)
     setBusyId(file.id)
     try {
-      download(await openFile(file, access), file.name)
+      downloadBlob(await openFile(file, access), file.name)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error, 'No se pudo abrir el archivo. Comprueba la conexión.'), 'error')
     } finally {

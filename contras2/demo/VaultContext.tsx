@@ -102,6 +102,8 @@ export function VaultProvider({ children }: { children: ReactNode; hasAutopilot?
         if (identityId) editPlatforms(identityId, (all) => all.map((item) => (item.id === id ? used(item) : item)))
         else setLocalItems((all) => all.map((item) => (item.id === id ? used(item) : item)))
       },
+      exportBackup: () => Promise.reject(new Error('Es una demo: aquí no hay nada que guardar.')),
+      importBackup: () => Promise.reject(new Error('Es una demo: aquí no se recuperan copias.')),
     }
     // Lo que la demo no simula no hace nada.
     return new Proxy(vault, { get: (target, key) => (key in target ? target[key as keyof Vault] : nothing) }) as Vault
