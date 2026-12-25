@@ -163,6 +163,8 @@ export interface AccountVaultItem extends BaseVaultItem {
   lastVerifiedAt?: string
   lastVerifiedDate?: string
   lastUpdatedDate?: string
+  /** Cuándo confirmó una persona, desde Contras 2, que la contraseña funciona. El Autopilot no la toca. */
+  checkedAt?: string
   exposedBreachCount?: number | null
   lastExposedCheckAt?: string
   isOrphan?: boolean
@@ -202,6 +204,10 @@ export interface FinanceVaultItem extends BaseVaultItem {
   pin: string | null
   cvv: string | null
   expiry: string | null
+  /** Desde cuándo vale la de ahora. */
+  validFrom?: string | null
+  /** Las que ha sustituido el banco. */
+  pastVersions?: PastDocumentVersion[]
 }
 
 export interface SecureNoteVaultItem extends BaseVaultItem {
@@ -214,6 +220,10 @@ export interface PastDocumentVersion {
   expiryDate: string | null
   attachments: FileAttachment[]
   replacedAt: string
+  /** Desde cuándo valía. */
+  validFrom?: string | null
+  /** En las tarjetas del banco, el número que tenía. */
+  cardNumber?: string
 }
 
 export type DocumentTemplateType = 'DNI' | 'PASSPORT' | 'DRIVING_LICENSE' | 'CUSTOM'
@@ -223,6 +233,8 @@ export interface DocumentVaultItem extends BaseVaultItem {
   documentTemplate?: DocumentTemplateType
   hasExpiry: boolean
   expiryDate: string | null
+  /** Desde cuándo vale el de ahora. */
+  validFrom?: string | null
   pastVersions?: PastDocumentVersion[]
 }
 
