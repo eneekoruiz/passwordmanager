@@ -1,8 +1,17 @@
 # Contras 2
 
-La cartera: cada cuenta es una tarjeta. Al tocarla sube, y con «Ver datos» se da la vuelta y enseña la contraseña, el código 2FA y el correo.
+La cartera: cada cuenta es una tarjeta con su propio grabado, y cada cosa local (una nota, el Wi-Fi, un DNI, un ticket, una clave de API) tiene su forma. Al tocar una sube, y con «Ver datos» se da la vuelta.
 
-Es otra interfaz para **la misma bóveda** que Contras. El cifrado, la sincronización, el desbloqueo, el formulario y los ajustes se importan de `../src`; aquí solo vive lo nuevo. Un fallo en esta carpeta no afecta al build de la v1.
+Es otra interfaz para **la misma bóveda** que Contras. El cifrado, la sincronización y el desbloqueo se importan de `../src`; aquí solo vive lo nuevo. Un fallo en esta carpeta no afecta al build de la v1.
+
+| Carpeta | Qué hay |
+| --- | --- |
+| `core/` | Lo que no toca la pantalla: orden, búsqueda, revisión de contraseñas, historial de versiones, importar, el dibujo del grabado |
+| `objects/` | Cómo se ve cada tarjeta por delante y por detrás |
+| `wallet/`, `forms/`, `settings/`, `lock/` | Las pantallas |
+| `scan/` | Encontrar tarjetas en una foto, recortarlas y enderezarlas |
+| `files/` | Fotos y archivos cifrados |
+| `share/` | Enlaces para compartir (mismo formato que la v1) |
 
 ```bash
 npm run demo:2    # cuentas inventadas, sin Firebase: http://localhost:5174
@@ -25,6 +34,18 @@ npm run build:2   # deja la web en contras2/dist
 
 La primera vez, entra con tu cuenta de siempre y tu Contraseña Maestra: baja la bóveda de la nube. La cara o la huella hay que activarlas de nuevo, porque van ligadas al dominio.
 
-## Qué no está aquí
+## Escanear
 
-Notas, Wi-Fi, documentos, el buzón y compartir siguen en la v1. Al sincronizar no se pierden.
+Todo pasa en el dispositivo, sin librerías ni servicios. `detect.ts` separa la foto en fondo y no fondo de varias maneras y `lines.ts` busca además los lados rectos, para las tarjetas del color de la mesa. De cada una se quedan las cuatro esquinas; `warp.ts` la endereza y la recorta.
+
+La foto se vuelve a codificar (así pierde el sitio y la fecha que apunta la cámara), se cifra con una llave propia de ese archivo y la llave se guarda dentro de la bóveda. En la nube solo queda un archivo sin nombre ni tipo.
+
+## Historial
+
+Un documento guarda sus versiones anteriores con su foto y sus fechas (`core/versions.ts`). Renovar manda la actual al historial; nunca se borra sola. Las versiones van en la bóveda, así que se cifran y se sincronizan con lo demás.
+
+## Diferencias a propósito con la v1
+
+- El Autopilot está apagado: no da contraseñas por buenas sin probarlas ni añade cuentas al entrar. Aquí se apunta cuando alguien confirma que ha podido entrar (`checkedAt`).
+- Los logotipos vienen dentro de la app. Solo se pide a Google el icono de las webs que no están en la lista.
+- Al compartir solo viaja el usuario y la contraseña; los códigos del segundo paso y las notas, si se marcan.

@@ -11,8 +11,18 @@ export interface FileAttachment {
   size: number
   mimeType: string
   uploadedAt: string
+  /** Trozos subidos a la nube. Cero: solo está en el dispositivo donde se guardó. */
   chunks: number
   role?: 'front' | 'back' | 'main'
+  /**
+   * Llave propia del archivo (AES-256 en base64). Va dentro de la bóveda, cifrada con ella, así que el archivo se
+   * sigue abriendo aunque cambie la contraseña maestra. Los antiguos no la llevan: se cifraron con la clave maestra.
+   */
+  key?: string
+  /** Una tarjeta escaneada: recortada, enderezada y sin fondo. */
+  isScan?: boolean
+  /** Escaneada, pero con los números tapados mientras no se pide verlos. */
+  isMasked?: boolean
 }
 
 export interface CustomFieldEntry {
@@ -153,6 +163,8 @@ export interface AccountVaultItem extends BaseVaultItem {
   lastVerifiedAt?: string
   lastVerifiedDate?: string
   lastUpdatedDate?: string
+  /** Cuándo confirmó una persona, desde Contras 2, que la contraseña funciona. El Autopilot no la toca. */
+  checkedAt?: string
   exposedBreachCount?: number | null
   lastExposedCheckAt?: string
   isOrphan?: boolean
@@ -192,6 +204,10 @@ export interface FinanceVaultItem extends BaseVaultItem {
   pin: string | null
   cvv: string | null
   expiry: string | null
+  /** Desde cuándo vale la de ahora. */
+  validFrom?: string | null
+  /** Las que ha sustituido el banco. */
+  pastVersions?: PastDocumentVersion[]
 }
 
 export interface SecureNoteVaultItem extends BaseVaultItem {
@@ -204,6 +220,10 @@ export interface PastDocumentVersion {
   expiryDate: string | null
   attachments: FileAttachment[]
   replacedAt: string
+  /** Desde cuándo valía. */
+  validFrom?: string | null
+  /** En las tarjetas del banco, el número que tenía. */
+  cardNumber?: string
 }
 
 export type DocumentTemplateType = 'DNI' | 'PASSPORT' | 'DRIVING_LICENSE' | 'CUSTOM'
@@ -213,6 +233,8 @@ export interface DocumentVaultItem extends BaseVaultItem {
   documentTemplate?: DocumentTemplateType
   hasExpiry: boolean
   expiryDate: string | null
+  /** Desde cuándo vale el de ahora. */
+  validFrom?: string | null
   pastVersions?: PastDocumentVersion[]
 }
 

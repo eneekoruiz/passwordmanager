@@ -35,6 +35,8 @@ function buildPayloadString(
   const filterPlatform = (p: Platform) => {
     const newP = { ...p, id: generateId() } as any
     delete newP.identityId
+    // Los archivos no se pueden abrir desde otra cuenta, y ahora llevan dentro su llave: no se mandan.
+    delete newP.attachments
     if (!options?.includeTotp) {
       delete newP.twoFactorAuth
       delete newP.twoFactorAuths

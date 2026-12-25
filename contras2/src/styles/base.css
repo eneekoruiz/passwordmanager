@@ -1,0 +1,13 @@
+@font-face {
+  font-family: 'Mona Sans'; font-weight: 200 900; font-stretch: 75% 125%; font-display: swap;
+  src: url('../../../node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Martian Mono'; font-weight: 100 800; font-stretch: 75% 112.5%; font-display: swap;
+  src: url('../../../node_modules/@fontsource-variable/martian-mono/files/martian-mono-latin-standard-normal.woff2') format('woff2');
+}
+
+:root {
+  --c2-sans: 'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --c2-mono: 'Martian Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}

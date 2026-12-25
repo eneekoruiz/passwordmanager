@@ -236,7 +236,8 @@ function recordLocalMutationAt(profileId: string): void {
   }
 }
 
-export function VaultProvider({ children }: { children: ReactNode }) {
+/** Con `hasAutopilot` en falso no se da nada por verificado ni se añaden cuentas al entrar (Contras 2 lo pregunta). */
+export function VaultProvider({ children, hasAutopilot = true }: { children: ReactNode; hasAutopilot?: boolean }) {
   const vaultRef = useRef(new CryptoVault())
   const storeRef = useRef(new VaultStore(vaultRef.current))
   const firebaseUserRef = useRef<User | null>(null)
@@ -2426,6 +2427,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   // Ejecución automática de Autopilot cada vez que se entra / desbloquea la aplicación
   useEffect(() => {
+    if (!hasAutopilot) return
     if (!isUnlocked) {
       autoPilotSessionRunRef.current = null
       return
@@ -2468,7 +2470,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
       return () => window.clearTimeout(timer)
     }
-  }, [isUnlocked, isVaultLoaded, currentProfileId, identities.length, runAutopilot, injectOrphanAuditPlatforms, showToast])
+  }, [hasAutopilot, isUnlocked, isVaultLoaded, currentProfileId, identities.length, runAutopilot, injectOrphanAuditPlatforms, showToast])
 
   const value = useMemo<VaultContextValue>(
     () => ({
