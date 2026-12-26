@@ -9,7 +9,7 @@ import { passwordOf } from './account'
  */
 export function finishAccount(draft: Platform, before: Platform | null, options: { isChecked: boolean; breaches: number | null }): Platform {
   const now = new Date().toISOString()
-  const [previous, next] = [before ? passwordOf(before) : '', passwordOf(draft).trim()]
+  const [previous, next] = [before ? passwordOf(before) : '', passwordOf(draft)]
   const isChanged = previous !== next
   const account: Platform = { ...draft, title: draft.name, username: draft.username.trim() }
 
@@ -58,7 +58,7 @@ export function withTwoFactorList(platform: Platform): Platform {
 export function missingIn(account: Platform): string | null {
   if (!account.name.trim()) return 'Escribe de qué web o app es la cuenta.'
   const works = (account.accessMethods ?? []).some((method) =>
-    method.type === 'PASSWORD' ? Boolean(method.password.trim()) : method.type === 'SSO' ? method.providers.length > 0 : true,
+    method.type === 'PASSWORD' ? method.password.length > 0 : method.type === 'SSO' ? method.providers.length > 0 : true,
   )
   return works || account.linkedPhone?.trim() ? null : 'Pon la contraseña o di de qué otra forma se entra.'
 }

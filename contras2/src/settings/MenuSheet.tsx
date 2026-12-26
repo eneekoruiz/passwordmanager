@@ -19,6 +19,7 @@ interface MenuSheetProps {
   onReview: (target: 'change' | 'check') => void
   onInbox: () => void
   onImport: () => void
+  onReconcile: () => void
 }
 
 const LOCK_AFTER = [
@@ -41,7 +42,7 @@ function useStored(key: string, fallback: string): [string, (value: string) => v
   ]
 }
 
-export default function MenuSheet({ cloud, travel, counts, onClose, onReview, onInbox, onImport }: MenuSheetProps) {
+export default function MenuSheet({ cloud, travel, counts, onClose, onReview, onInbox, onImport, onReconcile }: MenuSheetProps) {
   const vault = useVault()
   const { theme, setTheme } = useTheme()
   const { showToast } = useToast()
@@ -128,6 +129,7 @@ export default function MenuSheet({ cloud, travel, counts, onClose, onReview, on
 
       <Group title="Tus datos">
         <Line icon={<PasteIcon />} label="Traer cuentas de otro sitio" onSelect={onImport} />
+        <Line icon={<SearchIcon />} label="Comparar con Apple y Google" onSelect={onReconcile} />
         <Line icon={<DownloadIcon />} label="Guardar una copia cifrada" onSelect={() => setTask('backup')} />
         <Line icon={<UploadIcon />} label="Recuperar una copia" onSelect={() => setTask('restore')} />
         <Line icon={<AlertIcon />} label="Exportar sin cifrar" onSelect={() => setTask('export')} />

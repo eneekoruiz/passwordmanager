@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useToast } from '../../../src/components/ui/ToastProvider'
 import { useVault } from '../../../src/context/VaultContext'
 import { getFriendlyErrorMessage } from '../../../src/utils/errors'
-import { accountKey, readAccounts } from '../core/importing'
+import { classifyImport, readAccounts } from '../core/importing'
 import { AreaField } from '../forms/fields'
 import { Sheet } from '../ui/Sheet'
 
@@ -13,12 +13,12 @@ export default function ImportSheet({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState('')
   const [isBusy, setIsBusy] = useState(false)
 
-  const known = useMemo(() => new Set(identities.flatMap(({ platforms }) => platforms.map(accountKey))), [identities])
-  const { fresh, repeated, skipped } = useMemo(() => {
+  const existing = useMemo(() => identities.flatMap(({ platforms }) => platforms), [identities])
+  const { fresh, repeated, conflicts, skipped } = useMemo(() => {
     const { accounts, skipped } = readAccounts(text)
-    const fresh = accounts.filter(({ platform }) => !known.has(accountKey(platform)))
-    return { fresh, repeated: accounts.length - fresh.length, skipped }
-  }, [text, known])
+    const { fresh, repeated, conflicts } = classifyImport(accounts, existing)
+    return { fresh, repeated: repeated.length, conflicts, skipped }
+  }, [text, existing])
 
   const read = async (file: File | undefined) => {
     if (!file) return
@@ -38,6 +38,7 @@ export default function ImportSheet({ onClose }: { onClose: () => void }) {
   }
 
   const names = [...new Set(fresh.map(({ platform }) => platform.name))]
+  const conflictNames = [...new Set(conflicts.map(({ platform }) => platform.name))]
   const notes = [repeated > 0 && `${repeated} ya ${repeated === 1 ? 'la tenías' : 'las tenías'}`, skipped > 0 && `${skipped} ${skipped === 1 ? 'fila no es una cuenta' : 'filas no son cuentas'}`].filter(Boolean)
 
   return (
@@ -52,12 +53,22 @@ export default function ImportSheet({ onClose }: { onClose: () => void }) {
         <div className="c2-ask" aria-live="polite">
           <p>
             {fresh.length === 0
-              ? repeated > 0
-                ? 'Ya las tienes todas.'
-                : 'Aquí no veo ninguna cuenta.'
+              ? conflicts.length > 0
+                ? 'Ninguna cuenta nueva que guardar.'
+                : repeated > 0
+                  ? 'Ya las tienes todas.'
+                  : 'Aquí no veo ninguna cuenta.'
               : `${fresh.length === 1 ? 'Una cuenta' : `${fresh.length} cuentas`}: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` y ${names.length - 4} más` : ''}.`}
           </p>
           {notes.length > 0 && <p className="c2-small">{notes.join(', ')}.</p>}
+          {conflicts.length > 0 && (
+            <p className="c2-small">
+              {conflicts.length === 1 ? 'Una cuenta ya la tienes con otra contraseña' : `${conflicts.length} cuentas ya las tienes con otra contraseña`} (
+              {conflictNames.slice(0, 4).join(', ')}
+              {conflictNames.length > 4 ? ` y ${conflictNames.length - 4} más` : ''}): no se importan como duplicadas. Decide cuál es la buena con «Comparar con
+              Apple y Google» y actualiza la que toque.
+            </p>
+          )}
         </div>
       )}
       <button type="button" className="c2-main" disabled={isBusy || fresh.length === 0} onClick={() => void save()}>

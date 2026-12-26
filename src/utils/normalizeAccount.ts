@@ -5,7 +5,8 @@ export function normalizeAccessMethods(methods: AccountAccessMethod[]): AccountA
   return methods
     .map((method) => {
       if (method.type === 'PASSWORD') {
-        return { ...method, password: method.password.trim() }
+        // Tal cual, sin trim(): una contraseña puede llevar espacios al principio o al final.
+        return { ...method, password: method.password }
       }
       if (method.type === 'SSO') {
         const anyMethod = method as any
@@ -73,7 +74,7 @@ export function normalizeAccount(account: Account): Account {
         ...key,
         nombre: key.nombre.trim(),
         descripcion: key.descripcion.trim(),
-        valor: key.valor.trim(),
+        valor: key.valor,
       })) ?? []
 
   const customFields: CustomFieldEntry[] =
@@ -82,7 +83,7 @@ export function normalizeAccount(account: Account): Account {
       .map((field) => ({
         id: field.id || generateId(),
         key: field.key.trim(),
-        value: field.value.trim(),
+        value: field.protected || field.type === 'password' ? field.value : field.value.trim(),
         protected: Boolean(field.protected),
         type: (field as any).type || undefined,
         options: (field as any).options || undefined,
@@ -90,7 +91,7 @@ export function normalizeAccount(account: Account): Account {
 
   const passwordHistory: PasswordHistoryEntry[] =
     account.passwordHistory
-      ?.filter((entry) => entry.password.trim())
+      ?.filter((entry) => entry.password.length > 0)
       .map((entry) => ({
         id: entry.id || generateId(),
         password: entry.password,
@@ -133,6 +134,7 @@ export function normalizeAccount(account: Account): Account {
     ...account,
     title: (account.title || account.name).trim(),
     name: account.name.trim(),
+    ...(account.url?.trim() ? { url: account.url.trim() } : { url: undefined }),
     username: account.username.trim(),
     accessMethods: normalizeAccessMethods(account.accessMethods),
     hardwareKey: Boolean(account.hardwareKey),

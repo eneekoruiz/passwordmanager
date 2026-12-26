@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LOCAL_IDENTITY_EMAIL } from '../../../src/utils/identity'
-import { accountKey, codeSecret, parseTable, readAccounts } from './importing'
+import { accountKey, classifyImport, codeSecret, domainOf, parseTable, readAccounts } from './importing'
 
 const passwordsOf = (text: string) => readAccounts(text).accounts.map(({ platform }) => platform.accessMethods[0]?.password)
 
@@ -59,8 +59,53 @@ describe('importar cuentas', () => {
     expect(codeSecret('por SMS')).toBeNull()
   })
 
-  it('dos iguales tienen la misma huella', () => {
-    const [one, two] = [readAccounts('Renfe\tane\tTren-1'), readAccounts('renfe\tAne\ttren-1')].map(({ accounts }) => accountKey(accounts[0].platform))
-    expect(one).toBe(two)
+  it('la huella compara la contraseña exacta: una variante en mayúsculas no es la misma', () => {
+    const [one, same, variant] = [
+      readAccounts('Renfe\tane\tTren-1'),
+      readAccounts('renfe\tAne\tTren-1'),
+      readAccounts('renfe\tAne\ttren-1'),
+    ].map(({ accounts }) => accountKey(accounts[0].platform))
+    expect(one).toBe(same)
+    expect(one).not.toBe(variant)
+  })
+
+  it('guarda la URL al importar de Apple y de Google', () => {
+    const apple = readAccounts('Title,URL,Username,Password,Notes,OTPAuth\nGitHub,https://github.com/login,ane,secreta,,')
+    expect(apple.accounts[0].platform.url).toBe('https://github.com/login')
+    const google = readAccounts('name,url,username,password,note\nwww.netflix.com,https://www.netflix.com/login,ane,secreta,')
+    expect(google.accounts[0].platform.url).toBe('https://www.netflix.com/login')
+  })
+
+  it('una contraseña entre comillas conserva sus espacios extremos', () => {
+    const { accounts } = readAccounts('name,url,username,password,note\nejemplo.example,https://ejemplo.example,ane,"  clave con espacios  ",')
+    expect(accounts[0].platform.accessMethods[0]).toMatchObject({ type: 'PASSWORD', password: '  clave con espacios  ' })
+    expect(parseTable('a,"  b  ", c ', ',')).toEqual([['a', '  b  ', 'c']])
+  })
+
+  it('el dominio registrable respeta sufijos de dos niveles y subdominios de acceso', () => {
+    expect(domainOf('https://login.tienda.example.co.uk/entrar')).toBe('example.co.uk')
+    expect(domainOf('https://accounts.google.com')).toBe('google.com')
+    expect(domainOf('')).toBe('')
+  })
+
+  it('clasifica la importación: nueva, repetida exacta y conflicto con otra contraseña', () => {
+    const existing = readAccounts('Title,URL,Username,Password,Notes,OTPAuth\nRenfe,https://www.renfe.com,ane,Tren-1,,').accounts.map(
+      ({ platform }) => platform,
+    )
+    const incoming = readAccounts(
+      [
+        'name,url,username,password,note',
+        'renfe.com,https://www.renfe.com,ane,Tren-1,',
+        'renfe.com,https://www.renfe.com,ane,tren-1,',
+        'ejemplo.example,https://ejemplo.example,ane,Nueva-1,',
+        'ejemplo.example,https://ejemplo.example,ane,Nueva-1,',
+        'ejemplo.example,https://ejemplo.example,ane,Otra-2,',
+      ].join('\n'),
+    ).accounts
+    const { fresh, repeated, conflicts } = classifyImport(incoming, existing)
+    // La variante en minúsculas no se descarta como repetida ni entra como duplicada: es un conflicto.
+    expect(fresh.map(({ platform }) => platform.name)).toEqual(['Ejemplo'])
+    expect(repeated).toHaveLength(2)
+    expect(conflicts).toHaveLength(2)
   })
 })

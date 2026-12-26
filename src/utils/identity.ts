@@ -76,6 +76,7 @@ export function createPlatform(name: string, defaults?: Partial<Platform>): Plat
     type: 'ACCOUNT',
     title: (defaults?.title ?? name).trim(),
     name: name.trim(),
+    ...(defaults?.url?.trim() ? { url: defaults.url.trim() } : {}),
     username: defaults?.username ?? '',
     accessMethods: normalizeAccessMethods(defaults),
     hardwareKey: defaults?.hardwareKey ?? false,

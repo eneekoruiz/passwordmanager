@@ -14,14 +14,16 @@ const CSV_HEADERS = [
 ] as const
 
 function csvEscape(value: unknown): string {
-  const text = value == null ? '' : String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim()
-  if (/[",\r\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`
+  // Sin trim(): una contraseña puede llevar espacios extremos, y entre comillas sobreviven al reimportar.
+  const text = value == null ? '' : String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+  if (/[",\r\n]/.test(text) || /^\s|\s$/.test(text)) return `"${text.replace(/"/g, '""')}"`
   return text
 }
 
-function platformUrl(platformName: string): string {
+function platformUrl(platform: Platform): string {
+  if (platform.url?.trim()) return platform.url.trim()
   const service = POPULAR_SERVICES.find(
-    (item) => item.name.toLowerCase() === platformName.trim().toLowerCase(),
+    (item) => item.name.toLowerCase() === platform.name.trim().toLowerCase(),
   )
   return service ? `https://${service.domain}` : ''
 }
@@ -31,6 +33,9 @@ function passwordFor(platform: Platform): string {
 }
 
 function totpFor(platform: Platform): { app: string; secret: string } {
+  // La lista manda: importar desde Apple deja el TOTP en twoFactorAuths, no en el campo antiguo.
+  const listed = (platform.twoFactorAuths ?? []).find((item) => item?.type === 'TOTP' && item.secret)
+  if (listed) return { app: listed.authenticatorApp ?? '', secret: listed.secret ?? '' }
   const value = platform.twoFactorAuth
   if (!value) return { app: '', secret: '' }
   if (typeof value === 'string') return { app: '', secret: value }
@@ -68,7 +73,7 @@ export function buildPlaintextCsv(identities: Identity[]): string {
       const totp = totpFor(platform)
       return [
         platform.name,
-        platformUrl(platform.name),
+        platformUrl(platform),
         platform.username || identity.email,
         passwordFor(platform),
         totp.app,
