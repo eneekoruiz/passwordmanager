@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties } from 'react'
-import type { WalletAccount } from '../core/account'
+import type { WalletAccount } from '../../../src/core/account'
 import { skinOf } from '../core/brands'
 import { PlusIcon } from '../ui/icons'
 import { BrandMark } from './BrandMark'

@@ -1,12 +1,8 @@
-import { expect, it } from 'vitest'
-import { evaluatePassword } from '../../../src/utils/security'
-import { makePhrase } from './phrase'
-
-it('se puede pronunciar, no se repite y no cuenta como débil', () => {
-  const made = Array.from({ length: 200 }, () => makePhrase(4))
-  expect(new Set(made).size).toBe(200)
-  for (const phrase of made) {
-    expect(phrase).toMatch(/^[A-Z][a-z]+(-[a-z]+){3}-\d\d$/)
-    expect(evaluatePassword(phrase).isWeak).toBe(false)
-  }
-})
+/**
+ * Shim de compatibilidad (paridad Contras / Contras 2): la suite real vive ahora en
+ * `src/core/phrase.test.ts`, compartida por ambas interfaces. Este archivo solo existe porque la
+ * subida por snapshot del conector de GitHub no admite borrados; puede eliminarse
+ * tras fusionar con un `git push` normal. Está excluido en `contras2/vite.config.js`
+ * para no duplicar la suite.
+ */
+export {}

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { MinusIcon, PlusIcon } from '../ui/icons'
-import { guess, upright, type Point, type Quad } from './detect'
-import { searchPhoto } from './source'
+import { guess, upright, type Point, type Quad } from '../../../src/core/scan/detect'
+import { searchPhoto } from '../../../src/core/scan/source'
 
 interface CropStepProps {
   photo: HTMLCanvasElement

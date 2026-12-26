@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useToast } from '../../../src/components/ui/ToastProvider'
 import { useVault } from '../../../src/context/VaultContext'
-import { readAccounts } from '../core/importing'
+import { readAccounts } from '../../../src/core/importing'
 import {
   SOURCE_LABELS,
   entriesFromImported,
@@ -11,7 +11,7 @@ import {
   type ReconcileEntry,
   type ReconcileReport,
   type SourceId,
-} from '../core/reconcile'
+} from '../../../src/core/reconcile'
 import { Chips, Toggle } from '../forms/fields'
 import { Sheet } from '../ui/Sheet'
 import { downloadBlob } from '../ui/download'

@@ -6,16 +6,16 @@ import type { DocumentVaultItem, FileAttachment, LocalCategory, LocalVaultItem }
 import { getFriendlyErrorMessage } from '../../../src/utils/errors'
 import { generateId } from '../../../src/utils/id'
 import { createLocalVaultItem, normalizeLocalVaultItem } from '../../../src/utils/vaultItem'
-import { DOCUMENT_NAMES, localName, parseDay } from '../core/local'
-import { addPast, renew, type Edition, type Renewable } from '../core/versions'
-import { saveFile } from '../files/store'
+import { DOCUMENT_NAMES, localName, parseDay } from '../../../src/core/local'
+import { addPast, renew, type Edition, type Renewable } from '../../../src/core/versions'
+import { saveFile } from '../../../src/core/files/store'
 import { Chips, SelectField, TextField, Toggle } from '../forms/fields'
 import { PictureCanvas } from '../objects/ScanFace'
 import { CameraIcon, CloseIcon, PlusIcon, TrashIcon, TurnIcon } from '../ui/icons'
 import { CropStep } from './CropStep'
 import { Pick } from './Pick'
-import type { Quad } from './detect'
-import { cutCard, openPhoto, toJpeg, turnOver } from './source'
+import type { Quad } from '../../../src/core/scan/detect'
+import { cutCard, openPhoto, toJpeg, turnOver } from '../../../src/core/scan/source'
 
 /** Para qué se escanea: tarjetas nuevas, la que renueva a otra, o una antigua para el historial. */
 export type ScanPurpose = { as: 'new'; folder: LocalCategory | null } | { as: 'renew' | 'past'; item: Renewable }

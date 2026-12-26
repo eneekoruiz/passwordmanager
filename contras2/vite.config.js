@@ -20,7 +20,7 @@ const repo = path.resolve(here, '..')
 function demoVault() {
   const swaps = [
     { ends: 'context/VaultContext', real: path.join(repo, 'src/context/VaultContext.tsx'), fake: path.join(here, 'demo/VaultContext.tsx') },
-    { ends: '/links', real: path.join(here, 'src/share/links.ts'), fake: path.join(here, 'demo/links.ts') },
+    { ends: '/share', real: path.join(repo, 'src/core/share.ts'), fake: path.join(here, 'demo/links.ts') },
   ]
   return {
     name: 'contras2-demo-vault',
@@ -102,5 +102,25 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-  test: { include: ['src/**/*.test.ts'] },
+  test: {
+    include: ['src/**/*.test.ts', '../src/core/**/*.test.ts'],
+    // Los *.test.ts que quedan en las rutas antiguas de contras2/src son shims vacíos
+    // de compatibilidad (la suite real vive en ../src/core); se excluyen para no
+    // duplicarla. Pueden borrarse junto con los shims tras fusionar.
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'src/core/account.test.ts',
+      'src/core/editing.test.ts',
+      'src/core/importing.test.ts',
+      'src/core/local.test.ts',
+      'src/core/phrase.test.ts',
+      'src/core/reconcile.test.ts',
+      'src/core/review.test.ts',
+      'src/core/versions.test.ts',
+      'src/files/backup.test.ts',
+      'src/files/store.test.ts',
+      'src/scan/scan.test.ts',
+    ],
+  },
 }))

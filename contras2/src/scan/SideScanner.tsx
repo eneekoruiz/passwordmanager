@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useToast } from '../../../src/components/ui/ToastProvider'
 import type { FileAttachment } from '../../../src/types'
-import { saveFile } from '../files/store'
+import { saveFile } from '../../../src/core/files/store'
 import { CloseIcon } from '../ui/icons'
 import { CropStep } from './CropStep'
 import { Pick } from './Pick'
-import { cutCard, openPhoto, toJpeg } from './source'
+import { cutCard, openPhoto, toJpeg } from '../../../src/core/scan/source'
 
 interface SideScannerProps {
   role: 'front' | 'back'

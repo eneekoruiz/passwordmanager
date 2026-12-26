@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
 import { generateSecurePasswordWithOptions } from '../../../src/utils/security'
-import { makePhrase } from '../core/phrase'
+import { makePhrase } from '../../../src/core/phrase'
 import { CheckIcon, DiceIcon, DownIcon, EyeIcon, EyeOffIcon, RenewIcon } from '../ui/icons'
 
 interface TextFieldProps {

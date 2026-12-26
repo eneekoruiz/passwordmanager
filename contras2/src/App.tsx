@@ -66,7 +66,7 @@ export function Shell() {
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <VaultProvider hasAutopilot={false}>
+      <VaultProvider>
         <Shell />
       </VaultProvider>
     </MotionConfig>

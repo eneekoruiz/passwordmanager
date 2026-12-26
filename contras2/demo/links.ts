@@ -1,9 +1,9 @@
 /** Enlaces de mentira para la demo: solo existen en esta página. */
-import type { WalletAccount } from '../src/core/account'
-import { readContent, slim, type Extras, type Lifetime, type Sealed, type SentLink } from '../src/share/links'
+import type { WalletAccount } from '../../src/core/account'
+import { readContent, slim, type Extras, type Lifetime, type Sealed, type SentLink } from '../../src/core/share'
 import { sampleIdentities } from './sample'
 
-export * from '../src/share/links'
+export * from '../../src/core/share'
 
 const HOUR = 3_600_000
 const sample = (id: string, platformName: string, hours: number | null, viewsCount: number, once = false, burned = false): SentLink => ({

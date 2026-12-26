@@ -1,19 +1,7 @@
-import type { FileAttachment, LocalVaultItem, Platform } from '../../../src/types'
-
-type WithFiles = Pick<Platform, 'attachments'> & { pastVersions?: { attachments: FileAttachment[] }[] }
-
-/** Todos los archivos de algo guardado, también los de sus versiones anteriores. */
-export const allFiles = (owner: LocalVaultItem | Platform): FileAttachment[] => {
-  const { attachments, pastVersions } = owner as WithFiles
-  return [...(attachments ?? []), ...(pastVersions ?? []).flatMap((version) => version.attachments ?? [])]
-}
-
-/** El mismo objeto con cada archivo cambiado por otro. */
-export function mapFiles<T extends LocalVaultItem | Platform>(owner: T, change: (file: FileAttachment) => FileAttachment): T {
-  const { attachments, pastVersions } = owner as WithFiles
-  return {
-    ...owner,
-    ...(attachments ? { attachments: attachments.map(change) } : {}),
-    ...(pastVersions ? { pastVersions: pastVersions.map((version) => ({ ...version, attachments: (version.attachments ?? []).map(change) })) } : {}),
-  }
-}
+/**
+ * Shim de compatibilidad (paridad Contras / Contras 2): la implementación compartida
+ * vive ahora en `src/core/files/walk.ts` y es la que usan ambas interfaces; solo cambia la UI.
+ * Este archivo solo existe porque la subida por snapshot del conector de GitHub no
+ * admite borrados; puede eliminarse tras fusionar con un `git push` normal.
+ */
+export * from '../../../src/core/files/walk'

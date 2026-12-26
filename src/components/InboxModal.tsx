@@ -5,6 +5,9 @@ import { useVault } from '../context/VaultContext'
 import { useToast } from './ui/ToastProvider'
 import { ConfirmModal } from './ui/ConfirmModal'
 import { PlatformLogo } from './ui/PlatformLogo'
+import { discardReceivedShare, openReceivedShare, watchReceivedShares, type ReceivedShare } from '../core/share'
+import { LOCAL_IDENTITY_EMAIL } from '../utils/identity'
+import type { Platform } from '../types'
 
 interface ShareItem {
   id: string
@@ -163,12 +166,13 @@ interface InboxModalProps {
 }
 
 export function InboxModal({ isOpen, onClose }: InboxModalProps) {
-  const { currentProfileId } = useVault()
+  const { currentProfileId, getAsymmetricPrivateKey, importMassiveAccounts } = useVault()
   const { showToast } = useToast()
-  const [activeTab, setActiveTab] = useState<'links' | 'sent'>('links')
+  const [activeTab, setActiveTab] = useState<'received' | 'links' | 'sent'>('received')
   const [editingLink, setEditingLink] = useState<LinkItem | null>(null)
 
   const [sentShares, setSentShares] = useState<ShareItem[]>([])
+  const [receivedShares, setReceivedShares] = useState<ReceivedShare[]>([])
   const [magicLinks, setMagicLinks] = useState<LinkItem[]>([])
 
   const [loading, setLoading] = useState(true)
@@ -216,11 +220,46 @@ export function InboxModal({ isOpen, onClose }: InboxModalProps) {
       if (sharesLoaded) setLoading(false)
     })
 
+    const unsubReceived = watchReceivedShares(setReceivedShares, () => setReceivedShares([]))
+
     return () => {
       unsubSent()
       unsubLinks()
+      unsubReceived()
     }
   }, [currentProfileId, isOpen])
+
+  const handleAcceptReceived = async (share: ReceivedShare) => {
+    setProcessingId(share.id)
+    try {
+      const privateKey = await getAsymmetricPrivateKey()
+      if (!privateKey) throw new Error('Esta bóveda no tiene llave privada para abrir lo recibido.')
+      const received = await openReceivedShare(share, privateKey)
+      const rows = received.accounts.map((account) => {
+        const { identityEmail, ...platform } = account as Platform & { identityEmail?: string }
+        return { identityEmail: identityEmail || LOCAL_IDENTITY_EMAIL, platform: platform as Platform }
+      })
+      await importMassiveAccounts(rows)
+      await discardReceivedShare(share.id)
+      showToast(rows.length === 1 ? 'Cuenta guardada en tu bóveda.' : `${rows.length} cuentas guardadas en tu bóveda.`, 'success')
+    } catch (err: any) {
+      showToast(`No se pudo guardar: ${err.message}`, 'error')
+    } finally {
+      setProcessingId(null)
+    }
+  }
+
+  const handleDiscardReceived = async (share: ReceivedShare) => {
+    setProcessingId(share.id)
+    try {
+      await discardReceivedShare(share.id)
+      showToast('Descartado.', 'success')
+    } catch (err: any) {
+      showToast(`No se pudo descartar: ${err.message}`, 'error')
+    } finally {
+      setProcessingId(null)
+    }
+  }
 
   const [pendingRevoke, setPendingRevoke] = useState<{ id: string; type: 'share' | 'link' } | null>(null)
 
@@ -276,7 +315,7 @@ export function InboxModal({ isOpen, onClose }: InboxModalProps) {
         <div className="flex items-center justify-between border-b border-black/[0.06] bg-surface-elevated px-6 py-5 dark:border-white/10 dark:bg-slate-900/50">
           <div>
             <h2 className="text-xl font-bold tracking-tight text-text-primary dark:text-slate-100">Buzón de Compartidos</h2>
-            <p className="text-sm text-text-secondary mt-0.5 dark:text-slate-400">Gestiona contraseñas que has enviado.</p>
+            <p className="text-sm text-text-secondary mt-0.5 dark:text-slate-400">Lo que te han mandado y lo que has enviado.</p>
           </div>
           <button
             onClick={onClose}
@@ -292,6 +331,17 @@ export function InboxModal({ isOpen, onClose }: InboxModalProps) {
 
       {/* Tabs */}
       <div className="flex border-b border-black/5 mb-6 overflow-x-auto hide-scrollbar">
+        <button
+          onClick={() => setActiveTab('received')}
+          className={`pb-3 text-sm font-bold border-b-2 transition-colors mr-6 flex items-center gap-1.5 whitespace-nowrap ${
+            activeTab === 'received' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-text-tertiary hover:text-text-secondary'
+          }`}
+        >
+          <span>Recibidos</span>
+          {receivedShares.length > 0 && (
+            <span className="bg-slate-100 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full font-extrabold">{receivedShares.length}</span>
+          )}
+        </button>
         <button
           onClick={() => setActiveTab('links')}
           className={`pb-3 text-sm font-bold border-b-2 transition-colors mr-6 flex items-center gap-1.5 whitespace-nowrap ${
@@ -317,6 +367,46 @@ export function InboxModal({ isOpen, onClose }: InboxModalProps) {
       </div>
 
       {/* Tab Content */}
+      {activeTab === 'received' && (
+        receivedShares.length === 0 ? (
+          <div className="flex h-[300px] flex-col items-center justify-center text-center animate-in fade-in duration-300">
+            <h3 className="text-base font-bold text-text-primary">Nada recibido</h3>
+            <p className="max-w-[260px] text-xs text-text-tertiary mt-1">Cuando otro usuario de Contras te mande una cuenta, aparecerá aquí para guardarla en tu bóveda.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            {receivedShares.map((share) => (
+              <div key={share.id} className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+                <div className="flex items-start gap-4">
+                  <PlatformLogo name={share.platformName} className="h-12 w-12 rounded-xl shadow-sm shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <h3 className="truncate text-base font-bold text-text-primary">{share.platformName}</h3>
+                    <p className="mt-0.5 truncate text-xs font-semibold text-indigo-600">De: {share.senderEmail}</p>
+                    <p className="mt-1 text-[10px] text-text-tertiary">Recibido: {new Date(share.createdAt).toLocaleString()}</p>
+                  </div>
+                </div>
+                <div className="mt-4 flex gap-2">
+                  <button
+                    onClick={() => void handleAcceptReceived(share)}
+                    disabled={processingId === share.id}
+                    className="flex-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white transition-all hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    {processingId === share.id ? 'Guardando…' : 'Guardar en mi bóveda'}
+                  </button>
+                  <button
+                    onClick={() => void handleDiscardReceived(share)}
+                    disabled={processingId === share.id}
+                    className="rounded-xl bg-red-50 px-3 py-2.5 text-xs font-bold text-red-600 transition-all hover:bg-red-100 disabled:opacity-50"
+                  >
+                    Descartar
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+
       {activeTab === 'sent' && (
         sentShares.length === 0 ? (
           <div className="flex h-[300px] flex-col items-center justify-center text-center animate-in fade-in duration-300">
@@ -396,17 +486,6 @@ export function InboxModal({ isOpen, onClose }: InboxModalProps) {
               const isActive = !isBurned && !isExpired
               const isProcessing = processingId === link.id
 
-              let localLinkUrl = null
-              try {
-                const keysStr = localStorage.getItem('contras_magic_keys')
-                if (keysStr) {
-                  const keyObj = JSON.parse(keysStr)
-                  if (keyObj[link.id]) {
-                    const base = window.location.href.split('#')[0]
-                    localLinkUrl = `${base}#/link/${link.id}?key=${keyObj[link.id]}`
-                  }
-                }
-              } catch (e) {}
 
               return (
                 <div
@@ -489,26 +568,116 @@ export function InboxModal({ isOpen, onClose }: InboxModalProps) {
                         <span className="w-4 h-4 border-2 border-red-500/20 border-t-red-600 rounded-full animate-spin" />
                       ) : 'Revocar'}
                     </button>
-                    {localLinkUrl && isActive ? (
-                      <button
-                        onClick={async () => {
-                          try {
-                            await navigator.clipboard.writeText(localLinkUrl as string)
-                            showToast('¡Enlace copiado al portapapeles!', 'success')
-                          } catch (e) {}
-                        }}
-                        className="flex-none rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-3 py-2 text-xs font-bold transition-all flex items-center justify-center"
-                        title="Copiar enlace mágico"
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )
+      )}
+
+      {activeTab === 'links' && (
+        magicLinks.length === 0 ? (
+          <div className="flex h-[300px] flex-col items-center justify-center text-center animate-in fade-in duration-300">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50 text-slate-300">
+              <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+            </div>
+            <h3 className="text-base font-bold text-text-primary">Sin enlaces activos</h3>
+            <p className="max-w-[240px] text-xs text-text-tertiary mt-1">Aún no has generado enlaces mágicos públicos para compartir.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            {magicLinks.map((link, index) => {
+              const isBundle = link.payloadType === 'bundle'
+              const isBurned = link.burned
+              const isExpired = link.expiresAt ? link.expiresAt < Date.now() : false
+              const isActive = !isBurned && !isExpired
+              const isProcessing = processingId === link.id
+
+
+              return (
+                <div
+                  key={link.id}
+                  style={{ animationDelay: `${index * 50}ms` }}
+                  className="animate-vault-slide-up relative flex flex-col justify-between overflow-hidden rounded-2xl border border-black/5 bg-white p-5 shadow-sm hover:shadow-md transition-all duration-300"
+                >
+                  <div className="flex items-start gap-4">
+                    {isBundle ? (
+                      <div className="h-12 w-12 rounded-xl bg-indigo-100 flex items-center justify-center shrink-0 shadow-sm">
+                        <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                         </svg>
-                      </button>
-                    ) : isActive && !localLinkUrl ? (
-                      <div className="flex-none rounded-xl bg-slate-50 border border-slate-100 text-slate-400 px-2 py-2 text-[9px] font-bold flex items-center justify-center text-center leading-tight max-w-[80px]" title="La clave de descifrado no está disponible en este dispositivo.">
-                        Clave no disponible
                       </div>
-                    ) : null}
+                    ) : (
+                      <PlatformLogo name={link.platformName} className="h-12 w-12 rounded-xl shadow-sm shrink-0" />
+                    )}
+                    <div className="flex-1 min-w-0 pr-6">
+                      <h3 className="truncate text-base font-bold text-text-primary">{link.platformName}</h3>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {link.burnAfterRead && (
+                          <span className="bg-orange-100 text-orange-800 text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                            Un solo uso
+                          </span>
+                        )}
+                        {isActive ? (
+                          <span className="bg-emerald-100 text-emerald-800 text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                            Activo
+                          </span>
+                        ) : isBurned ? (
+                          <span className="bg-orange-100 text-orange-800 text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                            Quemado 🔥
+                          </span>
+                        ) : (
+                          <span className="bg-red-100 text-red-800 text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                            Expirado ⌛
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-text-tertiary mt-2">
+                        Creado: {new Date(link.createdAt).toLocaleString()}
+                      </p>
+                      {link.expiresAt && (
+                        <p className="text-[10px] text-text-tertiary mt-0.5">
+                          Expira: {new Date(link.expiresAt).toLocaleString()}
+                        </p>
+                      )}
+                      <div className="mt-2 flex items-center gap-2 text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-100 rounded-lg px-2 py-1 inline-flex w-fit">
+                        <span className="flex items-center gap-1">
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                          {link.viewsCount || 0} vistas
+                        </span>
+                        <span className="w-1 h-1 rounded-full bg-slate-300"></span>
+                        <span className="flex items-center gap-1">
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                          {link.viewedDevices?.length || 0} dispositivos
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex gap-2 border-t border-black/5 pt-3">
+                    <button
+                      onClick={() => setEditingLink(link)}
+                      disabled={isProcessing}
+                      className="flex-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-text-secondary py-2 text-xs font-bold transition-all flex items-center justify-center gap-1"
+                      title="Editar parámetros del enlace"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                      </svg>
+                      <span>Editar</span>
+                    </button>
+                    <button
+                      onClick={() => handleRevokeLink(link.id)}
+                      disabled={isProcessing}
+                      className="flex-1 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 py-2 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                    >
+                      {isProcessing ? (
+                        <span className="w-4 h-4 border-2 border-red-500/20 border-t-red-600 rounded-full animate-spin" />
+                      ) : 'Revocar'}
+                    </button>
                   </div>
                 </div>
               )

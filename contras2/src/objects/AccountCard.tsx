@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react'
 import { hasExposedPassword, hasWeakPassword } from '../../../src/utils/security'
-import { accessLabel, passwordOf, totpSecretOf, twoFactorLabel, type WalletAccount } from '../core/account'
+import { accessLabel, passwordOf, totpSecretOf, twoFactorLabel, type WalletAccount } from '../../../src/core/account'
 import { skinOf } from '../core/brands'
 import { useTotp } from '../hooks/useTotp'
 import { AlertIcon, KeyIcon, ShieldIcon } from '../ui/icons'

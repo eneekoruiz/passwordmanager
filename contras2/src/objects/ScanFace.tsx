@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { FileAttachment } from '../../../src/types'
-import { usePicture, type Picture } from '../files/pictures'
+import { usePicture, type Picture } from '../../../src/core/files/pictures'
 
 interface ScanFaceProps {
   file: FileAttachment

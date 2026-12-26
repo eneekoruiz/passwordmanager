@@ -148,32 +148,12 @@ export function checkPasswordBreach(password: string): Promise<number> {
   }
 }
 
-let _exposedPasswordsCache: Set<string> | null = null
-
-export function getExposedPasswordsCache(): Set<string> {
-  if (_exposedPasswordsCache) return _exposedPasswordsCache
-  try {
-    const saved = localStorage.getItem('contras_exposed_passwords')
-    _exposedPasswordsCache = saved ? new Set(JSON.parse(saved)) : new Set()
-  } catch {
-    _exposedPasswordsCache = new Set()
-  }
-  return _exposedPasswordsCache
-}
-
-export function addExposedPasswordToCache(password: string) {
-  const cache = getExposedPasswordsCache()
-  cache.add(password)
-  localStorage.setItem('contras_exposed_passwords', JSON.stringify(Array.from(cache)))
-}
-
-export function clearExposedPasswordCache() {
-  _exposedPasswordsCache = new Set()
+// La antigua caché de contraseñas expuestas guardaba secretos en claro en localStorage: se purga y no vuelve.
+try {
   localStorage.removeItem('contras_exposed_passwords')
-}
-
-export function isPasswordExposedInCache(password: string): boolean {
-  return getExposedPasswordsCache().has(password)
+  localStorage.removeItem('contras_magic_keys')
+} catch {
+  // Sin localStorage no hay nada que purgar.
 }
 
 export function hasExposedPassword(platform: any): boolean {
