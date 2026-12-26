@@ -61,7 +61,7 @@ export function searchAccounts(accounts: WalletAccount[], query: string): Wallet
 
 export function passwordOf(platform: Platform): string {
   for (const method of platform.accessMethods ?? []) {
-    if (method?.type === 'PASSWORD' && typeof method.password === 'string' && method.password.trim()) return method.password
+    if (method?.type === 'PASSWORD' && typeof method.password === 'string' && method.password.length > 0) return method.password
   }
   return ''
 }

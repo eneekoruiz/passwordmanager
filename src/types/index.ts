@@ -142,6 +142,8 @@ export interface AccountVaultItem extends BaseVaultItem {
   type: 'ACCOUNT'
   /** Nombre de plataforma: Amazon, GitHub, Stripe, etc. */
   name: string
+  /** Dirección de acceso tal como vino al importar (Apple/Google). Opcional: las bóvedas antiguas no la tienen. */
+  url?: string
   username: string
   accessMethods: AccountAccessMethod[]
   hardwareKey: boolean

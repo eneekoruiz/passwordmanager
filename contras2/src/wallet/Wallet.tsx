@@ -39,13 +39,14 @@ const MenuSheet = lazy(loaders.menu)
 const ShareSheet = lazy(loaders.share)
 const LinksSheet = lazy(() => import('../share/LinksSheet'))
 const ImportSheet = lazy(() => import('../settings/ImportSheet'))
+const ReconcileSheet = lazy(() => import('../settings/ReconcileSheet'))
 const ConflictSheet = lazy(() => import('../settings/ConflictSheet'))
 const HelenInbox = lazy(() => import('../../../src/components/Helen').then((m) => ({ default: m.HelenInbox })))
 
 const SORT_KEY = 'contras.sortMode'
 type Filter = 'change' | 'check' | 'expiring' | null
 type Overlay =
-  | { kind: 'add' | 'menu' | 'inbox' | 'import' | 'identity' }
+  | { kind: 'add' | 'menu' | 'inbox' | 'import' | 'reconcile' | 'identity' }
   | { kind: 'folder'; parentId: string | null }
   | { kind: 'share'; name: string; accounts: WalletAccount[]; isBundle: boolean }
   | { kind: 'delete-identity'; identity: Identity }
@@ -475,6 +476,7 @@ export default function Wallet() {
               }}
               onInbox={() => setOverlay({ kind: 'inbox' })}
               onImport={() => setOverlay({ kind: 'import' })}
+              onReconcile={() => setOverlay({ kind: 'reconcile' })}
             />
           </Suspense>
         )}
@@ -515,6 +517,11 @@ export default function Wallet() {
         {overlay?.kind === 'import' && (
           <Suspense key="import" fallback={null}>
             <ImportSheet onClose={dismiss} />
+          </Suspense>
+        )}
+        {overlay?.kind === 'reconcile' && (
+          <Suspense key="reconcile" fallback={null}>
+            <ReconcileSheet onClose={dismiss} />
           </Suspense>
         )}
         {cloud.conflict?.diffResult && (
