@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { marks } from 'virtual:brand-marks'
-import { BRAND_ALIASES, KNOWN_BRANDS, contrast, initialOf, markOf, skinOf } from './brands'
+import { ALIASES, BRANDS } from './brandColors'
+import { contrast } from './color'
+import { READABLE, initialOf, markOf, skinFrom, skinOf, underText } from './brands'
 import { brandKey } from './brandKey'
 
 describe('color de las tarjetas', () => {
@@ -18,17 +20,19 @@ describe('color de las tarjetas', () => {
     expect(skinOf('constructor')).toHaveProperty('from')
   })
 
-  it('mantiene legible el nombre en todas las marcas, también en las que traen su color del logotipo', () => {
-    for (const name of [...KNOWN_BRANDS, ...Object.keys(marks), 'Panadería Ogi Berri', 'Gimnasio', 'Ayuntamiento']) {
-      const skin = skinOf(name)
-      expect(contrast(skin.ink, skin.from), `${name} arriba`).toBeGreaterThanOrEqual(2.8)
-      expect(contrast(skin.ink, skin.to), `${name} abajo`).toBeGreaterThanOrEqual(2.8)
+  it('se lee en todas las marcas, también en las que traen su color del logotipo o de su web', () => {
+    const skins = [...Object.keys(BRANDS), ...Object.keys(marks), 'Panadería Ogi Berri', 'Gimnasio', 'Ayuntamiento'].map((name) => [name, skinOf(name)] as const)
+    for (const color of ['#ffee00', '#ff7a00', '#00c2a8', '#7f7f7f', '#ffffff', '#000000']) skins.push([color, skinFrom([color, color])])
+    for (const [name, skin] of skins) {
+      const { head, foot } = underText(skin)
+      expect(contrast(skin.ink, head), `${name} arriba`).toBeGreaterThanOrEqual(READABLE)
+      expect(contrast(skin.ink, foot), `${name} abajo`).toBeGreaterThanOrEqual(READABLE)
     }
   })
 
   it('escribe las claves como las busca', () => {
-    for (const key of [...KNOWN_BRANDS, ...Object.keys(BRAND_ALIASES), ...Object.keys(marks)]) expect(brandKey(key)).toBe(key)
-    for (const target of Object.values(BRAND_ALIASES)) expect(KNOWN_BRANDS).toContain(target)
+    for (const key of [...Object.keys(BRANDS), ...Object.keys(ALIASES), ...Object.keys(marks)]) expect(brandKey(key)).toBe(key)
+    for (const target of Object.values(ALIASES)) expect(BRANDS).toHaveProperty(target)
   })
 })
 

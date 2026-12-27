@@ -6,6 +6,7 @@ import { DOCUMENT_NAMES, cardNetwork, dayText, deadlineOf, deadlineText, groupDi
 import { scanOf } from '../core/versions'
 import { seedOf } from '../core/engraving'
 import { ApiIcon, ClipIcon, WifiIcon } from '../ui/icons'
+import { useSkin } from './AccountCard'
 import { BrandMark } from './BrandMark'
 import { Engraved, Glint } from './Engraved'
 import { ScanFace } from './ScanFace'
@@ -122,7 +123,7 @@ function FinanceFront({ item, isLit }: FaceProps<'FINANCE'>) {
       <Engraved seed={item.id} ink={line} />
       {isLit && <Glint seed={item.id} />}
       <span className="c2-sheen" aria-hidden="true" />
-      <Head mark={known && markOf(item.title) ? <BrandMark name={item.title} /> : undefined} name={localName(item)} note={lastDigits(item.cardNumber) && `•• ${lastDigits(item.cardNumber)}`} />
+      <Head mark={known ? <BrandMark name={item.title} /> : undefined} name={localName(item)} note={lastDigits(item.cardNumber) && `•• ${lastDigits(item.cardNumber)}`} />
       <Chip />
       <div className="c2-foot">
         <span className="c2-number">{lastDigits(item.cardNumber) ? `••••  ••••  ••••  ${lastDigits(item.cardNumber)}` : 'Sin número guardado'}</span>
@@ -336,24 +337,19 @@ function LicenseBack({ item, onCopy }: { item: Of<'SOFTWARE_LICENSE'>; onCopy: O
 
 // ---- Clave de API: una tarjeta de memoria, con su esquina cortada y sus contactos ---------------------
 
-function useApi(item: Of<'SOFTWARE_LICENSE'>) {
-  return useMemo(() => {
-    const { from, to, ink, line } = skinOf(item.softwareName || 'API')
-    return { line, style: colors(from, to, ink) }
-  }, [item.softwareName])
-}
+const useApi = (item: Of<'SOFTWARE_LICENSE'>) => useSkin(item.softwareName || 'API')
 
 function ApiFront({ item, isLit }: FaceProps<'SOFTWARE_LICENSE'>) {
-  const { line, style } = useApi(item)
+  const { line, logo, style } = useApi(item)
   const tail = item.licenseKey.slice(-4)
   return (
     <div className="c2-face is-plastic is-chipcard" style={style}>
-      <Engraved seed={item.id} motif="waves" ink={line} />
-      {isLit && <Glint seed={item.id} motif="waves" />}
+      <Engraved seed={item.id} motif="waves" logo={logo} ink={line} />
+      {isLit && <Glint seed={item.id} motif="waves" logo={logo} />}
       <span className="c2-sheen" aria-hidden="true" />
       <Head mark={item.softwareName ? <BrandMark name={item.softwareName} /> : <span className="c2-brand"><ApiIcon /></span>} name={localName(item)} note="API" />
-      <div className="c2-foot">
-        <span className="c2-holder">{item.title !== item.softwareName ? item.title : ''}</span>
+      <div className="c2-foot is-together">
+        {item.title !== item.softwareName && <span className="c2-holder">{item.title}</span>}
         {tail && <span className="c2-tail">•••• {tail}</span>}
       </div>
       <span className="c2-contacts" aria-hidden="true" />
@@ -362,10 +358,10 @@ function ApiFront({ item, isLit }: FaceProps<'SOFTWARE_LICENSE'>) {
 }
 
 function ApiBack({ item, onCopy }: { item: Of<'SOFTWARE_LICENSE'>; onCopy: OnCopy }) {
-  const { line, style } = useApi(item)
+  const { line, logo, style } = useApi(item)
   return (
     <div className="c2-face is-plastic is-chipcard" style={style}>
-      <Engraved seed={item.id} motif="waves" ink={line} />
+      <Engraved seed={item.id} motif="waves" logo={logo} ink={line} className="is-behind" />
       <div className="c2-signature is-centered">
         <button type="button" className="c2-panel" onClick={() => onCopy('Clave', item.licenseKey)} aria-label="Copiar la clave">
           <Secret value={item.licenseKey} />

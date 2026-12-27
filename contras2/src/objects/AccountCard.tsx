@@ -1,55 +1,57 @@
 import { memo, useMemo } from 'react'
+import { PLATE } from '../core/engraving'
 import { hasExposedPassword, hasWeakPassword } from '../../../src/utils/security'
 import { accessLabel, passwordOf, totpSecretOf, twoFactorLabel, type WalletAccount } from '../core/account'
-import { skinOf } from '../core/brands'
 import { useTotp } from '../hooks/useTotp'
 import { AlertIcon, KeyIcon, ShieldIcon } from '../ui/icons'
+import { useBrand } from './brand'
 import { BrandMark } from './BrandMark'
-import { Engraved, Glint } from './Engraved'
+import { Engraved, Glint, widthOf } from './Engraved'
 import { Secret } from './Secret'
 
 export const seedFor = (account: Pick<WalletAccount, 'name' | 'handle'>) => `${account.name.trim().toLowerCase()} ${account.handle.toLowerCase()}`
 
-function useSkin(name: string) {
-  return useMemo(() => {
-    const { from, to, line, ink } = skinOf(name)
-    return { line, style: { '--from': from, '--to': to, color: ink } as React.CSSProperties }
-  }, [name])
+/** Lo que ocupa cada aviso del pie, con su hueco. */
+const BADGE = 25
+
+export function useSkin(name: string) {
+  const { skin, logo } = useBrand(name)
+  return useMemo(() => ({ line: skin.line, logo, style: { '--from': skin.from, '--to': skin.to, color: skin.ink } as React.CSSProperties }), [skin, logo])
 }
 
 export const AccountFront = memo(function AccountFront({ account, isLit }: { account: WalletAccount; isLit: boolean }) {
-  const { line, style } = useSkin(account.name)
+  const { line, logo, style } = useSkin(account.name)
   const { platform, email, handle } = account
   const seed = seedFor(account)
   const access = accessLabel(platform)
   const holder = access || (email && email !== handle ? email : platform.fullName)
-  const twoFactor = twoFactorLabel(platform)
-  const inDanger = hasExposedPassword(platform) || hasWeakPassword(platform)
+  const badges = [
+    (hasExposedPassword(platform) || hasWeakPassword(platform)) && <AlertIcon key="danger" />,
+    platform.accessMethods?.some((method) => method?.type === 'PASSKEY') && <KeyIcon key="passkey" />,
+    twoFactorLabel(platform) && <ShieldIcon key="second" />,
+  ].filter(Boolean)
+  const reserve = Math.min(PLATE.width * 0.9, widthOf(holder ?? '') + badges.length * BADGE)
 
   return (
     <div className="c2-face is-plastic" style={style}>
-      <Engraved seed={seed} ink={line} />
-      {isLit && <Glint seed={seed} />}
+      {logo !== undefined && <Engraved seed={seed} logo={logo} ink={line} reserve={reserve} />}
+      {isLit && logo !== undefined && <Glint seed={seed} logo={logo} reserve={reserve} />}
       <span className="c2-sheen" aria-hidden="true" />
       <div className="c2-head">
         <BrandMark name={account.name} />
         <span className="c2-name">{account.name}</span>
         <span className="c2-key">{handle}</span>
       </div>
-      <div className="c2-foot">
-        <span className="c2-holder">{holder}</span>
-        <span className="c2-badges">
-          {inDanger && <AlertIcon />}
-          {platform.accessMethods?.some((method) => method?.type === 'PASSKEY') && <KeyIcon />}
-          {twoFactor && <ShieldIcon />}
-        </span>
+      <div className="c2-foot is-together">
+        {holder && <span className="c2-holder">{holder}</span>}
+        {badges.length > 0 && <span className="c2-badges">{badges}</span>}
       </div>
     </div>
   )
 })
 
 export function AccountBack({ account, onCopy }: { account: WalletAccount; onCopy: (label: string, value: string) => void }) {
-  const { line, style } = useSkin(account.name)
+  const { line, logo, style } = useSkin(account.name)
   const { platform, email } = account
   const password = passwordOf(platform)
   const totp = useTotp(totpSecretOf(platform))
@@ -64,7 +66,7 @@ export function AccountBack({ account, onCopy }: { account: WalletAccount; onCop
 
   return (
     <div className="c2-face is-plastic" style={style}>
-      <Engraved seed={seedFor(account)} ink={line} />
+      {logo !== undefined && <Engraved seed={seedFor(account)} logo={logo} ink={line} className="is-behind" />}
       <span className="c2-stripe" aria-hidden="true" />
       <div className="c2-signature">
         {password ? (

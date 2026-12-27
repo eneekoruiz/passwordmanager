@@ -36,6 +36,14 @@ La demo se publica con la app, en `/demo/`: es la que abre el portfolio. No usa 
 
 La primera vez, entra con tu cuenta de siempre y tu Contraseña Maestra: baja la bóveda de la nube. La cara o la huella hay que activarlas de nuevo, porque van ligadas al dominio.
 
+## El logotipo de cada tarjeta
+
+La tarjeta se forma con el logotipo de su marca: se graba en grande a la derecha y las líneas son las ondas que salen de él (`engraving.ts`). Los colores se ajustan lo justo para que el texto cumpla el contraste AA; hay una prueba que lo mira en todas las marcas.
+
+- Los de las marcas conocidas van dentro de la app: `virtual:brand-marks`, en `vite.config.js`, los saca de `simple-icons` y de `logos` al compilar.
+- Si la app no lo trae, se pide el icono de la web por `/logo/<dominio>`, que `vercel.json` lleva a Google: así Google no sabe quién lo pide. `icon.ts` separa el dibujo del fondo y elige el color de la tarjeta. No se guarda, porque diría fuera de la bóveda qué webs usas.
+- Sin icono, la tarjeta lleva la inicial y el grabado de siempre.
+
 ## Escanear
 
 Todo pasa en el dispositivo, sin librerías ni servicios. `detect.ts` separa la foto en fondo y no fondo de varias maneras y `lines.ts` busca además los lados rectos, para las tarjetas del color de la mesa. De cada una se quedan las cuatro esquinas; `warp.ts` la endereza y la recorta.
@@ -49,5 +57,4 @@ Un documento guarda sus versiones anteriores con su foto y sus fechas (`core/ver
 ## Diferencias a propósito con la v1
 
 - El Autopilot está apagado: no da contraseñas por buenas sin probarlas ni añade cuentas al entrar. Aquí se apunta cuando alguien confirma que ha podido entrar (`checkedAt`).
-- Los logotipos vienen dentro de la app. Solo se pide a Google el icono de las webs que no están en la lista.
 - Al compartir solo viaja el usuario y la contraseña; los códigos del segundo paso y las notas, si se marcan.

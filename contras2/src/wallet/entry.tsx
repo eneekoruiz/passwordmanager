@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import type { LocalVaultItem } from '../../../src/types'
 import type { WalletAccount } from '../core/account'
-import { skinOf } from '../core/brands'
 import { KINDS, hasSecret, kindOf, localName } from '../core/local'
 import { scanOf } from '../core/versions'
 import { usePicture, type Picture } from '../files/pictures'
 import { AccountBack, AccountFront } from '../objects/AccountCard'
+import { brandOf } from '../objects/brand'
 import { LocalBack, LocalFront, type OnCopy } from '../objects/LocalObject'
 
 /** Algo que se guarda en la cartera: una cuenta o una cosa local. */
@@ -33,7 +33,7 @@ const GLOW: Record<LocalVaultItem['type'], string> = {
   SOFTWARE_LICENSE: '#8b7fc7',
 }
 
-export const entryGlow = (entry: Entry) => (entry.account ? skinOf(entry.account.name).from : GLOW[entry.item.type])
+export const entryGlow = (entry: Entry) => (entry.account ? brandOf(entry.account.name).skin.from : GLOW[entry.item.type])
 
 /** El color con el que la tarjeta abierta tiñe el fondo. Si es un escaneo, el suyo de verdad. */
 export function useGlow(entry: Entry | null): string | undefined {

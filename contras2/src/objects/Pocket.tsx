@@ -1,10 +1,9 @@
-import { useMemo, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import type { WalletAccount } from '../core/account'
-import { skinOf } from '../core/brands'
 import { PlusIcon } from '../ui/icons'
 import { BrandMark } from './BrandMark'
 import { Engraved } from './Engraved'
-import { seedFor } from './AccountCard'
+import { seedFor, useSkin } from './AccountCard'
 
 /** Un tarjetero: lo que se ve de una identidad es su correo y las tarjetas que asoman. */
 export function Pocket({ title, note, accounts, onOpen }: { title: string; note: string; accounts: WalletAccount[]; onOpen: () => void }) {
@@ -25,14 +24,11 @@ export function Pocket({ title, note, accounts, onOpen }: { title: string; note:
 }
 
 function Peek({ account, index, count }: { account: WalletAccount; index: number; count: number }) {
-  const { style, line } = useMemo(() => {
-    const { from, to, ink, line } = skinOf(account.name)
-    return { line, style: { '--from': from, '--to': to, color: ink } as CSSProperties }
-  }, [account.name])
+  const { style, line, logo } = useSkin(account.name)
   return (
     <span className="c2-peek c2-object" style={{ '--i': index, '--n': count } as CSSProperties}>
       <span className="c2-face is-plastic" style={style}>
-        <Engraved seed={seedFor(account)} ink={line} />
+        {logo !== undefined && <Engraved seed={seedFor(account)} logo={logo} ink={line} />}
         <span className="c2-head">
           <BrandMark name={account.name} />
           <span className="c2-name">{account.name}</span>

@@ -94,7 +94,6 @@ const climbing: Draw = (c) => {
     c.stroke()
   }
   text(c, 'Rocódromo Harkaitz', 56, 116, 62, 760)
-  text(c, 'Bono anual', 56, 168, 34, 480)
 }
 
 /** Un documento de muestra: tono, año y una silueta. Nada de escudos ni datos. */

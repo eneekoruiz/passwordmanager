@@ -1,7 +1,9 @@
 /**
  * El grabado de las tarjetas: guilloché, las líneas finas de los billetes y los pasaportes.
  * Sale solo del texto que se le da, así que una cuenta tiene siempre el suyo y no hay dos iguales.
+ * Si la marca tiene logotipo, el dibujo es el logotipo, y las líneas son las ondas que salen de él.
  */
+import { contours, type Grid } from './outline'
 
 /** Medidas de la plancha. Al pintar se escala al tamaño de cada tarjeta. */
 export const PLATE = { width: 340, height: 214.4 }
@@ -11,6 +13,8 @@ export type Motif = 'account' | 'waves' | 'document' | 'seal'
 interface Lines {
   /** Cada trazo, como x0, y0, x1, y1… */
   paths: Float32Array[]
+  /** Tramos sueltos, de cuatro en cuatro números. */
+  segments?: Float32Array
   alpha: number
   weight: number
 }
@@ -18,7 +22,32 @@ interface Lines {
 interface Hole {
   hole: [x: number, y: number, radius: number]
 }
-export type Engraving = (Lines | Hole)[]
+/** Un logotipo en trazos: sus medidas y sus piezas, cada una con su color si tiene varios. */
+export interface Logo {
+  width: number
+  height: number
+  pieces: readonly { path: string; color?: string }[]
+}
+/** El logotipo ya colocado en la plancha, y a qué distancia de él queda cada punto (ver `FIELD`). */
+export interface Placed {
+  logo: Logo
+  x: number
+  y: number
+  scale: number
+  away: Grid
+}
+/** El logotipo, relleno de líneas. */
+interface Stamp {
+  stamp: Omit<Placed, 'away'>
+  paths: Float32Array[]
+  weight: number
+}
+export type Engraving = (Lines | Hole | Stamp)[]
+
+/** Dónde cabe el logotipo: a la derecha, entre los textos de arriba y los de abajo. */
+export const BOX = { right: 324, middle: 130, width: 152, height: 134 }
+/** La rejilla de distancias sobra un poco por cada lado, para que las líneas lleguen hasta el borde. */
+export const FIELD = { step: 2, margin: 8, width: 179, height: 117 }
 
 const TAU = Math.PI * 2
 const { width: W, height: H } = PLATE
@@ -201,6 +230,39 @@ export function engrave(seed: string, motif: Motif = 'account'): Engraving {
   return MOTIFS[motif](randomFrom(seedOf(`${motif}:${seed}`)))
 }
 
+/** La marca, como una piedra en la arena: su logotipo y las ondas que salen de él. Cada cuenta, con las suyas. */
+export function engraveBrand(seed: string, { away, ...stamp }: Placed): Engraving {
+  const random = randomFrom(seedOf(`brand:${seed}`))
+  const { step, margin } = FIELD
+  const turns = [random() * TAU, random() * TAU]
+  const [lean, rise] = [0.018 + random() * 0.012, 0.026 + random() * 0.016]
+  // Pegadas al logotipo lo siguen al milímetro; según se alejan, cada una va más a su aire.
+  const field = away.data.map((distance, i) => {
+    const [x, y] = [(i % away.width) * step, Math.floor(i / away.width) * step]
+    const free = Math.min(1, Math.max(0, (distance * step - 7) / 80))
+    return distance * step + free * (9 * Math.sin(x * lean + y * 0.021 + turns[0]) + 6 * Math.sin(x * 0.011 - y * rise + turns[1]))
+  })
+  const gap = 2.9 + random() * 0.5
+  const segments = contours({ ...away, data: field }, Array.from({ length: 120 }, (_, index) => 4 + index * gap))
+  const [slant, bend] = [-0.5 + random() * 0.42, random() * TAU]
+  const [cos, sin] = [Math.cos(slant), Math.sin(slant)]
+  const [x0, y0] = [BOX.right - BOX.width / 2, BOX.middle]
+  return [
+    { alpha: 0.52, weight: 0.6, paths: [], segments: segments.map((value) => value * step - margin) },
+    {
+      stamp,
+      weight: 1.7,
+      paths: many(80, (index) =>
+        trace(24, (t) => {
+          const u = (t - 0.5) * 230
+          const v = (index - 40) * 2.65 + 4 * Math.sin(u * 0.028 + bend)
+          return [x0 + u * cos - v * sin, y0 + u * sin + v * cos]
+        }),
+      ),
+    },
+  ]
+}
+
 // ---- La cerradura --------------------------------------------------------------------------------
 
 /** Los anillos de la cerradura, en un cuadrado de lado 1. */
@@ -232,13 +294,38 @@ export function drawRing(context: CanvasRenderingContext2D, { paths, alpha, weig
 
 type Ink = string | CanvasGradient
 
-/** Pinta la plancha. Con `fade`, las líneas se retiran de donde va el texto. */
-export function paint(context: CanvasRenderingContext2D, engraving: Engraving, ink: Ink, scale: number, fade: boolean) {
+interface PaintOptions {
+  scale: number
+  /** Las líneas se retiran de donde va el texto de arriba. */
+  fade: boolean
+  /** Lo que ocupa el texto de abajo, para que el dibujo le deje su hueco. */
+  reserve: number
+  /** Los logotipos de varios colores, con los suyos. */
+  isColorful: boolean
+}
+
+const shapes = new Map<string, Path2D>()
+
+function shapeOf(path: string): Path2D {
+  const shape = shapes.get(path) ?? new Path2D(path)
+  shapes.set(path, shape)
+  return shape
+}
+
+export function paint(context: CanvasRenderingContext2D, engraving: Engraving, ink: Ink, { scale, fade, reserve, isColorful }: PaintOptions) {
   context.save()
   context.scale(scale, scale)
   context.strokeStyle = ink
   context.lineJoin = 'round'
+  let isFaded = !fade
   for (const layer of engraving) {
+    if ('stamp' in layer) {
+      // El logotipo va entero: solo se apagan las líneas de alrededor.
+      if (!isFaded) clear(context, true)
+      isFaded = true
+      press(context, layer, ink, isColorful)
+      continue
+    }
     context.beginPath()
     if ('hole' in layer) {
       context.save()
@@ -248,28 +335,77 @@ export function paint(context: CanvasRenderingContext2D, engraving: Engraving, i
       context.restore()
       continue
     }
-    for (const path of layer.paths) {
-      context.moveTo(path[0], path[1])
-      for (let i = 2; i < path.length; i += 2) context.lineTo(path[i], path[i + 1])
+    draw(context, layer.paths)
+    const { segments = [] } = layer
+    for (let i = 0; i < segments.length; i += 4) {
+      context.moveTo(segments[i], segments[i + 1])
+      context.lineTo(segments[i + 2], segments[i + 3])
     }
     context.globalAlpha = layer.alpha
     context.lineWidth = layer.weight
     context.stroke()
   }
-  if (fade) {
-    context.globalAlpha = 1
-    context.globalCompositeOperation = 'destination-in'
-    const across = context.createLinearGradient(0, H * 0.7, W * 0.8, H * 0.35)
-    across.addColorStop(0, 'rgba(0,0,0,.28)')
-    across.addColorStop(1, '#000')
-    context.fillStyle = across
-    context.fillRect(0, 0, W, H)
-    const down = context.createLinearGradient(0, 0, 0, H * 0.42)
-    down.addColorStop(0, 'rgba(0,0,0,.42)')
-    down.addColorStop(0.45, 'rgba(0,0,0,.5)')
-    down.addColorStop(1, '#000')
-    context.fillStyle = down
-    context.fillRect(0, 0, W, H)
+  if (!isFaded) clear(context, false)
+  if (reserve > 0) leaveRoom(context, reserve, scale)
+  context.restore()
+}
+
+function draw(context: CanvasRenderingContext2D, paths: readonly Float32Array[]) {
+  for (const path of paths) {
+    context.moveTo(path[0], path[1])
+    for (let i = 2; i < path.length; i += 2) context.lineTo(path[i], path[i + 1])
   }
+}
+
+function press(context: CanvasRenderingContext2D, { stamp, paths, weight }: Stamp, ink: Ink, isColorful: boolean) {
+  const { logo, x, y, scale } = stamp
+  // El brillo del metal pasa por encima sin comerse los colores de la marca.
+  context.globalAlpha = isColorful ? 0.95 : 0.42
+  for (const { path, color } of logo.pieces) {
+    const shape = shapeOf(path)
+    context.strokeStyle = (isColorful && color) || ink
+    context.save()
+    context.translate(x, y)
+    context.scale(scale, scale)
+    context.lineWidth = 0.9 / scale
+    context.stroke(shape)
+    context.clip(shape)
+    context.scale(1 / scale, 1 / scale)
+    context.translate(-x, -y)
+    context.lineWidth = weight
+    context.beginPath()
+    draw(context, paths)
+    context.stroke()
+    context.restore()
+  }
+}
+
+/** Apaga las líneas por arriba y por la izquierda, que es donde se lee. */
+function clear(context: CanvasRenderingContext2D, isBrand: boolean) {
+  context.globalAlpha = 1
+  context.globalCompositeOperation = 'destination-in'
+  const across = isBrand ? context.createLinearGradient(0, H * 0.7, W * 0.62, H * 0.5) : context.createLinearGradient(0, H * 0.7, W * 0.8, H * 0.35)
+  across.addColorStop(0, isBrand ? 'rgba(0,0,0,.36)' : 'rgba(0,0,0,.28)')
+  across.addColorStop(1, '#000')
+  context.fillStyle = across
+  context.fillRect(0, 0, W, H)
+  const down = context.createLinearGradient(0, 0, 0, H * 0.42)
+  down.addColorStop(0, 'rgba(0,0,0,.42)')
+  down.addColorStop(0.45, 'rgba(0,0,0,.5)')
+  down.addColorStop(1, '#000')
+  context.fillStyle = down
+  context.fillRect(0, 0, W, H)
+  context.globalCompositeOperation = 'source-over'
+}
+
+/** Borra con los bordes suaves lo que cae debajo del texto. Es la sombra de un rectángulo que se queda fuera: Safari no difumina de otra forma. */
+function leaveRoom(context: CanvasRenderingContext2D, width: number, scale: number) {
+  context.save()
+  context.globalAlpha = 1
+  context.globalCompositeOperation = 'destination-out'
+  context.shadowColor = '#000'
+  context.shadowBlur = 9 * scale
+  context.shadowOffsetX = W * 2 * scale
+  context.fillRect(8 - W * 2, H - 36, width + 16, 25)
   context.restore()
 }

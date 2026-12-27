@@ -1,13 +1,15 @@
 import { memo, useLayoutEffect, useRef } from 'react'
-import { PLATE, engrave, paint, type Engraving, type Motif } from '../core/engraving'
+import { PLATE, engrave, engraveBrand, paint, type Engraving, type Logo, type Motif } from '../core/engraving'
+import { place } from './place'
 
 // ---- Las planchas ya calculadas ------------------------------------------------------------
 const KEEP = 60
 const plates = new Map<string, Engraving>()
 
-function plateFor(seed: string, motif: Motif): Engraving {
-  const key = `${motif}:${seed}`
-  const plate = plates.get(key) ?? engrave(seed, motif)
+function plateFor(seed: string, motif: Motif, logo: Logo | null): Engraving {
+  const placed = logo && place(logo)
+  const key = `${placed?.id ?? motif}:${seed}`
+  const plate = plates.get(key) ?? (placed ? engraveBrand(seed, placed) : engrave(seed, motif))
   plates.delete(key)
   plates.set(key, plate)
   if (plates.size > KEEP) plates.delete(plates.keys().next().value!)
@@ -42,13 +44,27 @@ const FOIL = ['#ffffff', '#fff1c4', '#ffd3e6', '#cfe6ff', '#d6ffe9', '#ffffff']
 interface EngravedProps {
   seed: string
   motif?: Motif
+  /** El logotipo que se graba. Con `undefined` se espera a saber cuál es. */
+  logo?: Logo | null
+  /** Lo que ocupa el texto de abajo, para que el dibujo no lo pise (ver `widthOf`). */
+  reserve?: number
   /** Un color, o dos para la impresión en arcoíris de los documentos. */
   ink: string | readonly string[]
   fade?: boolean
   className?: string
 }
 
-export const Engraved = memo(function Engraved({ seed, motif = 'account', ink, fade = true, className = '' }: EngravedProps) {
+let ruler: CanvasRenderingContext2D | null = null
+
+/** Lo que ocupa un texto de pie de tarjeta, en las medidas de la plancha. */
+export function widthOf(text: string): number {
+  ruler ??= document.createElement('canvas').getContext('2d')
+  if (!ruler || !text) return 0
+  ruler.font = `520 ${(PLATE.width * 0.041).toFixed(1)}px 'Mona Sans', sans-serif`
+  return ruler.measureText(text).width
+}
+
+export const Engraved = memo(function Engraved({ seed, motif = 'account', logo = null, reserve = 0, ink, fade = true, className = '' }: EngravedProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   const colors = typeof ink === 'string' ? ink : ink.join(' ')
 
@@ -56,9 +72,11 @@ export const Engraved = memo(function Engraved({ seed, motif = 'account', ink, f
     const canvas = ref.current
     if (!canvas) return
     let width = 0
+    canvas.classList.remove('is-ready')
     let cancel = () => {}
     const draw = () => {
-      const scale = (width * Math.min(window.devicePixelRatio || 1, 3)) / PLATE.width
+      // En pantallas normales se pinta al doble y se encoge: unas líneas tan finas, a su tamaño, hacen aguas.
+      const scale = (width * Math.min(Math.max(window.devicePixelRatio || 1, 2), 3)) / PLATE.width
       canvas.width = Math.round(PLATE.width * scale)
       canvas.height = Math.round(PLATE.height * scale)
       const context = canvas.getContext('2d')
@@ -69,7 +87,7 @@ export const Engraved = memo(function Engraved({ seed, motif = 'account', ink, f
         fill = context.createLinearGradient(0, 0, PLATE.width, PLATE.height * 0.6)
         stops.forEach((color, index) => (fill as CanvasGradient).addColorStop(index / (stops.length - 1), color))
       }
-      paint(context, plateFor(seed, motif), fill, scale, fade)
+      paint(context, plateFor(seed, motif, logo), fill, { scale, fade, reserve, isColorful: stops.length === 1 })
       canvas.classList.add('is-ready')
     }
     const observer = new ResizeObserver(() => {
@@ -85,12 +103,12 @@ export const Engraved = memo(function Engraved({ seed, motif = 'account', ink, f
       // Safari tarda en devolver la memoria de un canvas si no se vacía a mano.
       canvas.width = 0
     }
-  }, [seed, motif, colors, fade])
+  }, [seed, motif, logo, reserve, colors, fade])
 
   return <canvas ref={ref} className={`c2-engraved ${className}`} aria-hidden="true" />
 })
 
 /** Las mismas líneas en metal: solo se ven donde les da la luz (ver `.c2-glint`). */
-export function Glint({ seed, motif, fade }: Pick<EngravedProps, 'seed' | 'motif' | 'fade'>) {
-  return <Engraved seed={seed} motif={motif} ink={FOIL} fade={fade} className="c2-glint" />
+export function Glint(props: Pick<EngravedProps, 'seed' | 'motif' | 'logo' | 'reserve' | 'fade'>) {
+  return <Engraved {...props} ink={FOIL} className="c2-glint" />
 }

@@ -89,9 +89,11 @@ function cover(context: CanvasRenderingContext2D, picture: Picture, width: numbe
   context.drawImage(picture, (width - w) / 2, (height - h) / 2, w, h)
 }
 
+/** Los números empiezan más abajo de `MASK_FROM`: desde ahí ya no se lee nada. Antes, el borde se difumina. */
 const MASK_FROM = 0.32
+const MASK_EDGE = 0.12
 function smudge(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) {
-  const top = Math.round(canvas.height * MASK_FROM)
+  const top = Math.round(canvas.height * (MASK_FROM - MASK_EDGE))
   const small = document.createElement('canvas')
   small.width = 14
   small.height = 6
@@ -99,6 +101,18 @@ function smudge(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) {
   if (!tiny) return
   tiny.imageSmoothingQuality = 'high'
   tiny.drawImage(canvas, 0, top, canvas.width, canvas.height - top, 0, 0, small.width, small.height)
-  context.imageSmoothingQuality = 'high'
-  context.drawImage(small, 0.5, 0.5, small.width - 1, small.height - 1, 0, top, canvas.width, canvas.height - top)
+  const patch = document.createElement('canvas')
+  patch.width = canvas.width
+  patch.height = canvas.height - top
+  const soft = patch.getContext('2d')
+  if (!soft) return
+  soft.imageSmoothingQuality = 'high'
+  soft.drawImage(small, 0.5, 0.5, small.width - 1, small.height - 1, 0, 0, patch.width, patch.height)
+  const edge = soft.createLinearGradient(0, 0, 0, canvas.height * MASK_EDGE)
+  edge.addColorStop(0, 'transparent')
+  edge.addColorStop(1, '#000')
+  soft.globalCompositeOperation = 'destination-in'
+  soft.fillStyle = edge
+  soft.fillRect(0, 0, patch.width, patch.height)
+  context.drawImage(patch, 0, top)
 }
