@@ -179,6 +179,21 @@ function auditConfigAndHygiene(trackedFiles) {
     fail('Vercel headers incomplete or permissive', 'Check vercel.json security headers')
   }
 
+  // «Entrar con Google» loads Google's script here and an inline one in Firebase's own pages.
+  const csp = JSON.parse(vercel).headers.flatMap((block) =>
+    block.headers.filter((h) => h.key === 'Content-Security-Policy').map((h) => ({ source: block.source, value: h.value })),
+  )
+  const authPages = csp.find((rule) => rule.source === '/__/auth/(.*)')
+  const googleSignInAllowed =
+    csp.length > 0 &&
+    csp.every((rule) => /script-src [^;]*https:\/\/apis\.google\.com/.test(rule.value)) &&
+    Boolean(authPages?.value.includes("'nonce-firebase-auth-helper'"))
+  if (googleSignInAllowed) {
+    pass('CSP lets Google sign-in load')
+  } else {
+    fail('CSP blocks Google sign-in', 'script-src needs https://apis.google.com, and /__/auth/ its nonce')
+  }
+
   const rootPatchScripts = trackedFiles.filter((f) => /^(fix_|patch_).*\.py$/i.test(f))
   if (rootPatchScripts.length > 0) {
     warn(
