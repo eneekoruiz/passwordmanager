@@ -15,7 +15,7 @@ const repo = path.resolve(here, '..')
 
 /**
  * `--mode demo` cambia la bóveda y los enlaces reales por unos inventados, para ver la cartera sin Firebase y sin
- * tocar ninguna bóveda. Nunca entra en `build:2`.
+ * tocar ninguna bóveda. Va compilada aparte, en `/demo/`: en la app de verdad no entra nada de esto.
  */
 function demoVault() {
   const swaps = [
@@ -74,7 +74,7 @@ export default defineConfig(({ mode }) => ({
     ...(mode === 'demo' ? [demoVault()] : []),
     brandMarks(),
     react(),
-    VitePWA({
+    mode !== 'demo' && VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
       manifest: false,
@@ -84,7 +84,7 @@ export default defineConfig(({ mode }) => ({
         clientsClaim: true,
         skipWaiting: true,
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        navigateFallbackDenylist: [/^\/__/],
+        navigateFallbackDenylist: [/^\/__/, /^\/demo(\/|$)/],
       },
     }),
   ],

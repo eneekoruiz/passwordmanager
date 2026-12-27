@@ -17,8 +17,10 @@ Es otra interfaz para **la misma bóveda** que Contras. El cifrado, la sincroniz
 npm run demo:2    # cuentas inventadas, sin Firebase: http://localhost:5174
 npm run dev:2     # con tu bóveda (usa el .env de la raíz)
 npm run test:2
-npm run build:2   # deja la web en contras2/dist
+npm run build:2   # deja la web en contras2/dist y la demo en contras2/dist/demo
 ```
+
+La demo se publica con la app, en `/demo/`: es la que abre el portfolio. No usa Firebase, no guarda nada y se reinicia al recargar.
 
 ## Desplegar en Vercel, aparte de la v1
 

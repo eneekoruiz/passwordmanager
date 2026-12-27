@@ -13,7 +13,8 @@
     "audit:all": "npm run audit:system && npm run build && npm test && npm run test:e2e",
     "dev:2": "vite --config contras2/vite.config.js",
     "demo:2": "vite --config contras2/vite.config.js --mode demo",
-    "build:2": "tsc -p contras2/tsconfig.json && vite build --config contras2/vite.config.js --configLoader runner",
+    "build:2": "tsc -p contras2/tsconfig.json && vite build --config contras2/vite.config.js --configLoader runner && npm run build:demo",
+    "build:demo": "vite build --config contras2/vite.config.js --configLoader runner --mode demo --base /demo/ --outDir dist/demo",
     "test:2": "vitest run --config contras2/vite.config.js"
   },
   "dependencies": {
