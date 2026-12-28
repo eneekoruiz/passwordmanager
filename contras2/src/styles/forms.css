@@ -159,20 +159,63 @@
 .c2-lock-body h1 { font-size: 38px; font-weight: 780; font-stretch: 124%; letter-spacing: -0.036em; line-height: 1.08; text-wrap: balance; }
 .c2-lock-body h1.is-long { font-size: 30px; }
 .c2-lock-body > p { margin-top: 6px; color: var(--soft); font-size: 16px; overflow-wrap: anywhere; text-wrap: balance; }
-.c2-lock-body > .c2-main { width: 100%; margin-top: 24px !important; }
 .c2-lock-field { position: relative; width: 100%; margin-top: 24px; }
-.c2-lock input { width: 100%; height: 56px; padding: 0 22px !important; border-radius: 28px !important; background: var(--fill) !important; font-size: 17px; font-weight: 520; outline: none; }
-.c2-lock input::placeholder { color: var(--soft); }
-.c2-lock input:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
-.c2-lock-field input { padding: 0 60px !important; text-align: center; }
+.c2-lock-field input { width: 100%; height: 56px; padding: 0 60px !important; text-align: center; border-radius: 28px !important; background: var(--fill) !important; font-size: 17px; font-weight: 520; outline: none; }
+.c2-lock-field input::placeholder { color: var(--soft); }
+.c2-lock-field input:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .c2-lock-field button { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50% !important; background: var(--ink) !important; color: var(--ground) !important; transition: opacity 0.2s, transform 0.3s var(--out); }
 .c2-lock-field button:disabled { opacity: 0; transform: scale(0.6); }
 .c2-lock-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
 .c2-lock-ways:empty { display: none; }
 .c2-lock-body > .c2-quiet { margin-top: 14px !important; }
-.c2-lock-form { display: grid; gap: 9px; width: 100%; margin-top: 18px; }
-.c2-lock-links { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
 @media (max-height: 480px) and (min-width: 600px) { .c2-lock { flex-direction: row; gap: 48px; } .c2-dial { width: min(34vw, 74vh); } }
+
+/* ---- La puerta: una baraja que se reparte sola ---------------------------------------------------------------- */
+.c2-door { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; background: var(--ground); color: var(--ink); font-family: var(--c2-sans); }
+.c2-door-body { flex: none; width: min(100%, 480px); margin: auto auto 0; padding: 0 24px calc(env(safe-area-inset-bottom) + 20px); }
+.c2-door .unlock-title { max-width: 11ch; font-size: clamp(38px, 11vw, 46px); font-weight: 780; font-stretch: 124%; letter-spacing: -0.04em; line-height: 1; }
+.c2-door .unlock-title.is-short { max-width: none; font-size: clamp(30px, 8.6vw, 38px); }
+
+@property --peek { syntax: '<length>'; inherits: true; initial-value: 40px; }
+@property --deep { syntax: '<length>'; inherits: true; initial-value: 46px; }
+.c2-deck { --w: clamp(190px, (100svh - 480px) * 1.05, min(70vw, 320px)); --peek: calc(var(--w) * 0.17); --deep: calc(var(--w) * 0.13); --slot: 2.7s; flex: 1 0 calc(var(--w) * 0.95); display: grid; place-items: end center; min-height: 0; padding-bottom: calc(var(--w) * 0.12); perspective: calc(var(--w) * 3.6); transition: --peek 0.7s var(--out), --deep 0.7s var(--out); pointer-events: none; }
+.c2-deck > div {
+  position: relative; width: var(--w); aspect-ratio: 85.6 / 53.98; transform-style: preserve-3d; transition: transform 1s var(--out);
+  transform: translateX(calc(var(--w) * -0.09)) rotateX(calc(15deg - (var(--ly, 0.4) - 0.4) * 16deg)) rotateY(calc(-25deg + (var(--lx, 0.5) - 0.5) * 26deg)) rotateZ(5deg);
+}
+.c2-deck > div > div { position: absolute; inset: 0; transform-style: preserve-3d; animation: c2-deal calc(var(--slot) * var(--n)) infinite both; animation-delay: calc(var(--slot) * (var(--i) - var(--n))); }
+.c2-deck > div > div > div { position: absolute; inset: 0; transform-style: preserve-3d; animation: c2-arrive 1.1s var(--out) calc(0.08s + (var(--n) - var(--i)) * 0.07s) backwards; }
+.c2-deck .c2-side { container-type: normal; border-radius: calc(var(--w) * 0.04); box-shadow: var(--c2-object-shadow); }
+.c2-deck .c2-side::before { content: none; }
+.c2-deck .c2-stripe { inset: 9% 0 auto; height: 18%; }
+/* Con la contraseña a medio escribir, boca abajo y juntas. */
+.c2-deck.is-turned { --peek: calc(var(--w) * 0.03); --deep: calc(var(--w) * 0.05); }
+.c2-deck.is-turned > div { transform: translateX(calc(var(--w) * 0.03)) rotateX(12deg) rotateY(162deg) rotateZ(-4deg); }
+.c2-deck.is-busy { --slot: 0.8s; }
+@keyframes c2-arrive { from { transform: translate3d(0, 120vh, 0) rotateX(-70deg); } }
+/* Seis tarjetas, seis sitios: la de delante sube, pasa por encima y cae detrás de todas. */
+@keyframes c2-deal {
+  0%, 10% { transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  14% { transform: translate3d(0, -118%, calc(var(--deep) * 1.2)) rotateX(-26deg); animation-timing-function: linear; }
+  15.5% { transform: translate3d(0, -150%, calc(var(--deep) * -5)) rotateX(-8deg); animation-timing-function: cubic-bezier(0.1, 0.6, 0.2, 1); }
+  21%, 26.67% { transform: translate3d(0, calc(var(--peek) * -5), calc(var(--deep) * -5)); animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+  33.33%, 43.33% { transform: translate3d(0, calc(var(--peek) * -4), calc(var(--deep) * -4)); animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+  50%, 60% { transform: translate3d(0, calc(var(--peek) * -3), calc(var(--deep) * -3)); animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+  66.67%, 76.67% { transform: translate3d(0, calc(var(--peek) * -2), calc(var(--deep) * -2)); animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+  83.33%, 93.33% { transform: translate3d(0, calc(var(--peek) * -1), calc(var(--deep) * -1)); animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+  100% { transform: none; }
+}
+@media (min-width: 900px) {
+  .c2-door { flex-direction: row-reverse; align-items: center; justify-content: center; gap: clamp(40px, 7vw, 120px); padding: 0 6vw; }
+  .c2-door-body { flex: none; width: 430px; margin: auto 0; padding: 40px 0; }
+  .c2-door .unlock-title { font-size: 58px; }
+  .c2-door .unlock-title.is-short { font-size: 44px; }
+  .c2-deck { --w: min(36vw, 52vh, 520px); flex: 0 1 auto; place-items: center; width: 46vw; height: 100%; padding: calc(var(--w) * 0.55) 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c2-deck > div > div { animation: none; transform: translate3d(0, calc(var(--peek) * -1 * var(--i)), calc(var(--deep) * -1 * var(--i))); }
+  .c2-deck > div > div > div { animation: none; }
+}
 
 /* ---- Ajustes ------------------------------------------------------------------------------------------------ */
 .c2-cloud { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 13px; padding: 4px 0 20px; }

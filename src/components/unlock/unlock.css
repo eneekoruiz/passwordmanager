@@ -1,0 +1,212 @@
+/* La entrada de Contras: un campo de texto cifrado y, debajo o al lado, por dónde se entra. */
+@property --edge { syntax: '<percentage>'; inherits: true; initial-value: 60%; }
+
+.unlock {
+  --ground: #f3f6f2;
+  --cipher: rgba(16, 60, 45, 0.2);
+  --secret: #1d3b30;
+  --name: #057a5f;
+  --glow: rgba(18, 170, 132, 0.17);
+  --fill: rgba(16, 45, 35, 0.065);
+  --edge: 59%;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--text-primary);
+  text-align: left;
+  transition: --edge 0.8s var(--ease-vault);
+}
+.dark .unlock {
+  --ground: #050b08;
+  --cipher: rgba(140, 230, 196, 0.17);
+  --secret: #e4fff3;
+  --name: #5cf0c4;
+  --glow: rgba(60, 230, 176, 0.13);
+  --fill: rgba(214, 255, 240, 0.085);
+}
+.unlock:has([data-mode='login']) { --edge: 46%; }
+.unlock:has([data-mode='register']), .unlock:has([data-mode='forgot']) { --edge: 36%; }
+.unlock:has([data-mode='vault']) { --edge: 42%; }
+
+.unlock-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  -webkit-mask-image: linear-gradient(transparent, #000 13%, #000 calc(var(--edge) - 30%), transparent calc(var(--edge) - 2%));
+  mask-image: linear-gradient(transparent, #000 13%, #000 calc(var(--edge) - 30%), transparent calc(var(--edge) - 2%));
+}
+/* Los pasos largos necesitan el sitio: del campo queda solo la cabecera. */
+.unlock:has([data-mode='long']) .unlock-field {
+  -webkit-mask-image: linear-gradient(transparent, #000 5%, transparent 13%);
+  mask-image: linear-gradient(transparent, #000 5%, transparent 13%);
+}
+.unlock-brand {
+  position: absolute;
+  left: 24px;
+  top: calc(env(safe-area-inset-top) + 18px);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  pointer-events: none;
+}
+.unlock-brand svg { width: 26px; height: 26px; }
+
+.unlock-scroll {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+/* El hueco de arriba: aquí el dedo mueve la luz en vez de desplazar la página. */
+.unlock-window { flex: 1 0 max(116px, calc(env(safe-area-inset-top) + 84px)); touch-action: none; }
+.unlock-column {
+  flex: none;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 24px calc(env(safe-area-inset-bottom) + 18px);
+}
+.unlock-step { animation: unlock-in 0.62s var(--ease-vault) both; }
+@keyframes unlock-in { from { opacity: 0; transform: translateY(18px); } }
+
+.unlock-title {
+  margin: 0;
+  font-size: clamp(42px, 12.2vw, 54px);
+  font-weight: 800;
+  line-height: 0.96;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.unlock-title.is-short { font-size: clamp(34px, 9.6vw, 42px); }
+.unlock-deciphered > span { display: inline-block; white-space: pre; }
+.unlock-deciphered b { position: relative; font-weight: inherit; }
+.unlock-deciphered b[data-hidden] { color: transparent; }
+.unlock-deciphered b[data-hidden]::after {
+  content: attr(data-hidden);
+  position: absolute;
+  inset: 0;
+  color: var(--name);
+  font: 500 0.74em/1.3 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  letter-spacing: 0;
+  text-align: center;
+}
+.unlock-note { margin: 14px 0 0; max-width: 36ch; color: var(--text-secondary); font-size: 16.5px; line-height: 1.45; text-wrap: pretty; }
+.unlock-note strong { color: var(--text-primary); font-weight: 650; }
+
+.unlock-ways, .unlock-form { display: grid; gap: 10px; margin-top: 26px; }
+.unlock-main, .unlock-other {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 20px;
+  border-radius: 18px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  transition: transform 0.4s var(--ease-vault), opacity 0.2s, background-color 0.2s;
+}
+.unlock-main { background: #0b1f18; color: #fff; }
+.dark .unlock-main { background: #eafff6; color: #04110c; }
+.unlock-other { background: var(--fill); color: var(--text-primary); }
+.unlock-main svg { width: 20px; height: 20px; }
+.unlock-main:active:not(:disabled), .unlock-other:active:not(:disabled) { transform: scale(0.975); }
+.unlock-main:disabled, .unlock-other:disabled { opacity: 0.45; }
+.unlock-form .unlock-main:last-child { margin-top: 6px; }
+/* Los pasos de la bóveda llevan el titular dentro del formulario. */
+.unlock-step > .unlock-form:has(> .unlock-title) { margin-top: 0; }
+.unlock-form > .unlock-note { margin: 4px 0 14px; }
+.unlock-form > .unlock-link { justify-self: start; margin-top: 4px; }
+.unlock-link.is-danger { color: var(--danger); }
+.unlock-phrase { width: 100%; min-height: 112px; padding: 16px 18px; border: 0; border-radius: 18px; outline: none; resize: vertical; background: var(--fill); color: var(--text-primary); font-size: 17px; line-height: 1.5; }
+.unlock-phrase::placeholder { color: var(--text-secondary); opacity: 1; }
+.unlock-phrase:focus { box-shadow: inset 0 0 0 2px var(--name); }
+
+.unlock-kit { display: grid; gap: 10px; margin: 18px 0 8px; }
+.unlock-kit h2 { margin: 0; font-size: 24px; font-weight: 750; letter-spacing: -0.035em; }
+.unlock-kit p { margin: 0 0 4px; color: var(--text-secondary); font-size: 16px; line-height: 1.45; text-wrap: pretty; }
+.unlock-kit ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 18px; margin: 0; padding: 14px 18px; border-radius: 18px; background: var(--fill); list-style: none; counter-reset: palabra; }
+.unlock-kit li { display: flex; align-items: baseline; gap: 10px; min-height: 32px; font: 600 16px/32px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; counter-increment: palabra; -webkit-user-select: text; user-select: text; }
+.unlock-kit li::before { content: counter(palabra); width: 2ch; color: var(--name); font-weight: 500; text-align: right; }
+.unlock-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.unlock-promises { display: grid; gap: 2px; margin: 6px 0; }
+.unlock-promises label { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; font-size: 16px; line-height: 1.4; cursor: pointer; }
+.unlock-promises input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--name); }
+.unlock-kit > .unlock-link { justify-self: start; }
+
+.unlock-aside { margin: 12px 0 0; color: var(--text-secondary); font-size: 16px; }
+.unlock-aside:empty { display: none; }
+.unlock-aside.is-account { overflow-wrap: anywhere; }
+.unlock-link { min-height: 44px; color: var(--text-primary); font-weight: 650; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 4px; }
+.unlock-legal { margin: 6px 0 0; color: var(--text-secondary); font-size: 13px; }
+.unlock-legal button { min-height: 32px; text-decoration: underline; text-underline-offset: 3px; }
+.unlock-back { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: 0 0 6px -7px; padding-right: 12px; color: var(--text-secondary); font-size: 16px; font-weight: 550; }
+.unlock-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.unlock-sent { margin: 22px 0 0; padding: 18px; border-radius: 18px; background: var(--fill); font-size: 16.5px; line-height: 1.45; overflow-wrap: anywhere; }
+
+.unlock-field-box { position: relative; border-radius: 18px; background: var(--fill); transition: box-shadow 0.2s; }
+.unlock-field-box:focus-within { box-shadow: inset 0 0 0 2px var(--name); }
+.unlock-field-box label { display: block; cursor: text; }
+.unlock-field-box label span {
+  position: absolute;
+  left: 18px;
+  top: 19px;
+  color: var(--text-secondary);
+  font-size: 17px;
+  line-height: 22px;
+  transform-origin: 0 0;
+  transition: transform 0.28s var(--ease-vault);
+  pointer-events: none;
+}
+.unlock-field-box:focus-within label span, .unlock-field-box:has(input:not(:placeholder-shown)) label span { transform: translateY(-10px) scale(0.74); }
+.unlock-field-box input {
+  width: 100%;
+  height: 60px;
+  padding: 18px 18px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 500;
+}
+.unlock-field-box:has(.unlock-eye) input { padding-right: 60px; }
+.unlock-eye { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text-secondary); }
+.unlock-eye svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (min-width: 900px) {
+  .unlock-field, .unlock:has([data-mode='long']) .unlock-field {
+    -webkit-mask-image: linear-gradient(90deg, transparent 34%, #000 66%);
+    mask-image: linear-gradient(90deg, transparent 34%, #000 66%);
+  }
+  .unlock-brand { left: clamp(44px, 6.4vw, 112px); top: 40px; font-size: 22px; }
+  .unlock-brand svg { width: 30px; height: 30px; }
+  .unlock-scroll { width: min(50vw, 700px); padding: 96px 0 40px clamp(44px, 6.4vw, 112px); }
+  .unlock-window { display: none; }
+  .unlock-column { margin: auto 0; padding: 0; max-width: 440px; }
+  .unlock-column:has(.unlock-deciphered) { max-width: 560px; }
+  .unlock-title { font-size: clamp(60px, 6.5vw, 104px); line-height: 0.92; }
+  .unlock-title.is-short { font-size: clamp(42px, 4.2vw, 58px); line-height: 1; }
+  .unlock-note { margin-top: 20px; font-size: 18px; }
+  .unlock-ways { max-width: 380px; margin-top: 34px; }
+}
+@media (hover: hover) {
+  .unlock-main:hover:not(:disabled) { transform: translateY(-2px); }
+  .unlock-other:hover:not(:disabled) { background: color-mix(in srgb, var(--fill), currentColor 5%); }
+  .unlock-link:hover { text-decoration-color: currentColor; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unlock, .unlock * { animation: none !important; transition: none !important; }
+}

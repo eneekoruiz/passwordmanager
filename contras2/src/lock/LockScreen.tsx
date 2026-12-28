@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { UnlockScreen } from '../../../src/components/UnlockScreen'
+import { SignIn as Steps } from '../../../src/components/unlock/SignIn'
+import '../../../src/components/unlock/unlock.css'
 import { useToast } from '../../../src/components/ui/ToastProvider'
 import { useVault } from '../../../src/context/VaultContext'
 import { getFriendlyErrorMessage } from '../../../src/utils/errors'
 import { BackIcon, ChevronIcon, FaceIcon, KeyIcon } from '../ui/icons'
+import { Deck } from './Deck'
 import { Dial } from './Dial'
 
 /** Lo primero que se ve. Crear la bóveda y recuperarla siguen siendo las pantallas de la v1, con la ropa de esta. */
@@ -139,93 +142,52 @@ function Unlock({ onOthers }: { onOthers: () => void }) {
   )
 }
 
-type Mode = 'login' | 'register' | 'forgot'
-
+/** Las mismas puertas que la v1; detrás, la baraja en vez del texto cifrado. */
 function SignIn() {
   const vault = useVault()
   const { showToast } = useToast()
-  const [mode, setMode] = useState<Mode>('login')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [again, setAgain] = useState('')
   const [isBusy, setIsBusy] = useState(false)
+  const [isTypingSecret, setIsTypingSecret] = useState(false)
 
   const run = async (work: Promise<void>, failed: string) => {
     setIsBusy(true)
     try {
       await work
-      return true
     } catch (error) {
       if (!isCancelled(error)) showToast(getFriendlyErrorMessage(error, failed), 'error')
-      return false
+      throw error
     } finally {
       setIsBusy(false)
     }
   }
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    if (mode === 'login') return void run(vault.loginWithEmailAndPassword(email, password), 'No se pudo entrar.')
-    if (mode === 'register') {
-      if (password !== again) return showToast('Las dos contraseñas no coinciden.', 'error')
-      return void run(vault.registerWithEmailAndPassword(email, password), 'No se pudo crear la cuenta.')
-    }
-    if (await run(vault.sendCloudPasswordResetEmail(email), 'No se pudo enviar el correo.')) {
-      showToast('Correo enviado. Mira también en spam.', 'success')
-      setMode('login')
-    }
-  }
-
-  const titles: Record<Mode, [title: string, note: string]> = {
-    login: ['Contras', 'Entra en tu cuenta para traer tu cartera a este dispositivo.'],
-    register: ['Crea tu cuenta', 'Es para llevar la cartera, cifrada, de un dispositivo a otro.'],
-    forgot: ['Cambiar la contraseña', 'Te mandamos un correo para poner otra. La contraseña maestra no cambia.'],
-  }
+  const quietly = (work: Promise<void>, failed: string) => void run(work, failed).catch(() => {})
 
   return (
-    <Frame state={isBusy ? 'busy' : 'idle'} turns={email.length + password.length} title={titles[mode][0]} note={titles[mode][1]}>
-      {mode === 'login' && (
-        // El navegador solo deja abrir la ventana de Google si es lo primero que hace el toque.
-        <button type="button" className="c2-main" onClick={() => void run(vault.loginWithGoogleCloud(), 'No se pudo entrar con Google.')} disabled={isBusy}>
-          Entrar con Google
-        </button>
-      )}
-      <form className="c2-lock-form" onSubmit={(event) => void submit(event)}>
-        <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Correo" aria-label="Correo" autoComplete="email" required />
-        {mode !== 'forgot' && (
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Contraseña de la cuenta"
-            aria-label="Contraseña de la cuenta"
-            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-            required
-          />
-        )}
-        {mode === 'register' && (
-          <input type="password" value={again} onChange={(event) => setAgain(event.target.value)} placeholder="Otra vez" aria-label="Repite la contraseña" autoComplete="new-password" required />
-        )}
-        <button type="submit" className={mode === 'login' ? 'c2-plain is-lined' : 'c2-main'} disabled={isBusy}>
-          {isBusy ? 'Un momento…' : mode === 'login' ? 'Entrar con el correo' : mode === 'register' ? 'Crear cuenta' : 'Enviar correo'}
-        </button>
-      </form>
-      <div className="c2-lock-links">
-        {mode === 'login' ? (
-          <>
-            <button type="button" className="c2-quiet" onClick={() => setMode('register')}>
-              Crear una cuenta
-            </button>
-            <button type="button" className="c2-quiet" onClick={() => setMode('forgot')}>
-              He olvidado la contraseña
-            </button>
-          </>
-        ) : (
-          <button type="button" className="c2-quiet" onClick={() => setMode('login')}>
-            Ya tengo cuenta
-          </button>
-        )}
+    <div className="c2-door">
+      <Deck isTurned={isTypingSecret} isBusy={isBusy} />
+      <div className="c2-legacy c2-door-body">
+        <Steps
+          title="Una cartera para tus contraseñas."
+          note="Cada cuenta es una tarjeta. Se cifran en tu dispositivo y solo las abres tú."
+          isBusy={isBusy}
+          // El navegador solo deja abrir la ventana de Google si es lo primero que hace el toque.
+          onGoogle={() => quietly(vault.loginWithGoogleCloud(), 'No se pudo entrar con Google.')}
+          onEmail={(mode, email, password) =>
+            mode === 'login'
+              ? quietly(vault.loginWithEmailAndPassword(email, password), 'No se pudo entrar.')
+              : quietly(vault.registerWithEmailAndPassword(email, password), 'No se pudo crear la cuenta.')
+          }
+          onReset={(email) => run(vault.sendCloudPasswordResetEmail(email), 'No se pudo enviar el correo.')}
+          onSecret={setIsTypingSecret}
+        >
+          <p className="unlock-aside">
+            ¿Solo quieres verla?{' '}
+            <a className="unlock-link" href="/demo/">
+              Abre la demo
+            </a>
+          </p>
+        </Steps>
       </div>
-    </Frame>
+    </div>
   )
 }

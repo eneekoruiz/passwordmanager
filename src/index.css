@@ -32,14 +32,6 @@
     color: #f0f0f0;
   }
 
-  @keyframes vault-3d-zoom {
-    0% { transform: scale(1) translateZ(0); opacity: 1; filter: blur(0px); }
-    100% { transform: scale(25) translateZ(500px); opacity: 0; filter: blur(10px); }
-  }
-  .animate-vault-3d-zoom {
-    animation: vault-3d-zoom 0.7s cubic-bezier(0.8, 0, 0.2, 1) forwards;
-  }
-
   #root {
     height: 100dvh;
     overflow: hidden;
@@ -510,33 +502,6 @@
   .brand-glyph-sm::before { width: .8rem; height: .98rem; }
   .brand-glyph-sm span { width: .2rem; height: .34rem; }
 
-  .vault-loader {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 4rem;
-    height: 4rem;
-    border-radius: 1.45rem;
-    background: linear-gradient(145deg, #17392e, #0c755d);
-    box-shadow: 0 22px 56px rgba(8,100,79,.25);
-  }
-  .vault-loader::before {
-    content: '';
-    position: absolute;
-    inset: -.35rem;
-    border: 1px solid rgba(12,140,114,.24);
-    border-top-color: var(--accent);
-    border-radius: 1.75rem;
-    animation: vault-orbit 1.8s linear infinite;
-  }
-  .vault-loader span {
-    width: .82rem;
-    height: 1.05rem;
-    border: 2px solid white;
-    border-radius: .55rem;
-    animation: vault-breathe 1.8s ease-in-out infinite;
-  }
-
   .vault-mobile-bar {
     background: linear-gradient(180deg, rgba(248,251,248,.92), rgba(248,251,248,.76));
     border-bottom-color: rgba(17,52,40,.07);
@@ -606,29 +571,7 @@
 
 
 @layer utilities {
-  .unlock-story {
-    isolation: isolate;
-    background: radial-gradient(circle at 12% 12%, rgba(66,214,181,.15), transparent 30%), radial-gradient(circle at 88% 88%, rgba(205,157,62,.10), transparent 34%), linear-gradient(145deg, #10251e, #07100d 72%);
-  }
-  .unlock-story::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image: radial-gradient(rgba(220,255,243,.12) .7px, transparent .7px);
-    background-size: 22px 22px;
-    mask-image: linear-gradient(135deg, black, transparent 68%);
-  }
-  .unlock-aurora { position: absolute; width: 28rem; height: 28rem; right: -12rem; top: -12rem; border-radius: 999px; background: rgba(36,210,167,.12); filter: blur(58px); animation: vault-drift 12s ease-in-out infinite; }
-  .security-orbit { position: relative; display: grid; place-items: center; width: clamp(9rem, 15vw, 13rem); aspect-ratio: 1; }
-  .security-orbit::before, .security-orbit-ring { content: ''; position: absolute; inset: 0; border: 1px solid rgba(119,255,215,.17); border-radius: 999px; box-shadow: 0 0 70px rgba(48,214,170,.07) inset; animation: vault-orbit 18s linear infinite; }
-  .security-orbit::before { border-top-color: rgba(114,255,212,.68); border-bottom-color: rgba(114,255,212,.04); }
-  .security-orbit-ring-two { inset: 17%; border-color: rgba(255,255,255,.08); border-left-color: rgba(216,174,88,.56); animation-direction: reverse; animation-duration: 11s; }
-  .security-orbit-core { display: grid; place-items: center; width: 44%; aspect-ratio: 1; border-radius: 1.65rem; background: rgba(255,255,255,.035); box-shadow: 0 0 0 1px rgba(255,255,255,.07), 0 22px 60px rgba(0,0,0,.32); backdrop-filter: blur(12px); }
-  .security-orbit-core .brand-glyph { transform: scale(.84); box-shadow: 0 10px 38px rgba(23,213,163,.22); }
-  .orbit-node { position: absolute; width: .48rem; aspect-ratio: 1; border-radius: 999px; background: #6ce6ca; box-shadow: 0 0 18px rgba(108,230,202,.85); }
   .orbit-node-one { top: 11%; left: 19%; }
   .orbit-node-two { right: 2%; top: 51%; background: #d8ae58; box-shadow: 0 0 18px rgba(216,174,88,.7); }
   .orbit-node-three { bottom: 6%; left: 31%; width: .3rem; }
 }
-@keyframes vault-3d-zoom { 0% { transform: scale(1) translateZ(0); opacity: 1; filter: blur(0px); } 100% { transform: scale(25) translateZ(500px); opacity: 0; filter: blur(10px); } } .animate-vault-3d-zoom { animation: vault-3d-zoom 0.7s cubic-bezier(0.8, 0, 0.2, 1) forwards; }

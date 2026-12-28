@@ -183,7 +183,14 @@ body > .fixed.left-1\/2.top-4 > [role='status'] > span:nth-child(2) { padding: 0
 .vault-shell, .dark .vault-shell, .vault-stage::before, .vault-stage::after { background: none; }
 .vault-glass, .dark .vault-glass, .vault-panel, .dark .vault-panel, .vault-control, .dark .vault-control { border-color: var(--line); background: var(--raised); box-shadow: none; }
 .brand-glyph, .vault-loader { background: var(--ink); box-shadow: none; }
-.c2-legacy { font-family: var(--c2-sans); }
+.c2-legacy { --name: var(--ink); font-family: var(--c2-sans); }
+/* La entrada de la v1 trae su fondo, su marca y sus colores: aquí mandan los de esta. */
+.c2-legacy .unlock { --ground: inherit; --fill: inherit; --name: inherit; height: auto; overflow: visible; background: none; }
+.c2-legacy :is(.unlock-field, .unlock-brand, .unlock-window) { display: none; }
+.c2-legacy .unlock-scroll { width: auto; height: auto; overflow: visible; padding: 0; }
+.c2-legacy .unlock-column { max-width: 440px; margin: 0 auto; padding: 0 20px 32px; }
+.c2-legacy .unlock-title { font-size: 34px; font-weight: 780; font-stretch: 124%; letter-spacing: -0.036em; line-height: 1.08; }
+.c2-legacy .unlock-main.unlock-main { background: var(--ink); color: var(--ground); }
 .c2-legacy.is-plain > * { border: 0; padding: 0; background: none; box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {

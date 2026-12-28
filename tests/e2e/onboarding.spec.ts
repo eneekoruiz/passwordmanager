@@ -7,8 +7,7 @@ test.describe('Contras Onboarding, Security & Responsive Audit', () => {
     ;(page as unknown as { _pageErrors?: string[] })._pageErrors = pageErrors
 
     await page.goto('/')
-    // Wait for the splash loader animation to complete and UnlockScreen to appear
-    await expect(page.locator('h2:has-text("Hola de nuevo")')).toBeVisible({ timeout: 25_000 })
+    await expect(page.getByRole('heading', { name: 'Solo tú puedes leerlo.' })).toBeVisible({ timeout: 25_000 })
   })
 
   test.afterEach(async ({ page }) => {
@@ -22,19 +21,14 @@ test.describe('Contras Onboarding, Security & Responsive Audit', () => {
       if (msg.type() === 'error') consoleErrors.push(msg.text())
     })
 
-    await expect(page.locator('h2:has-text("Hola de nuevo")')).toBeVisible()
-
-    const loginTab = page.getByRole('button', { name: 'Iniciar Sesión', exact: true })
-    const registerTab = page.getByRole('button', { name: 'Crear Cuenta', exact: true })
-    await expect(loginTab).toBeVisible()
-    await expect(registerTab).toBeVisible()
-
-    await expect(page.locator('input[type="email"]')).toBeVisible()
-    await expect(page.locator('input[placeholder="Tu contraseña"]')).toBeVisible()
-
     const googleButton = page.locator('button:has-text("Continuar con Google")')
     await expect(googleButton).toBeVisible()
     await expect(googleButton).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Crea tu cuenta', exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Entrar con correo', exact: true }).click()
+    await expect(page.getByLabel('Correo', { exact: true })).toBeFocused()
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible()
 
     expect(consoleErrors).toEqual([])
   })
@@ -83,37 +77,43 @@ test.describe('Contras Onboarding, Security & Responsive Audit', () => {
   })
 
   test('switches between Login, Register, and Forgot Password modes', async ({ page }) => {
-    await page.getByRole('button', { name: 'Crear Cuenta', exact: true }).click()
-    await expect(page.locator('h2:has-text("Crea tu Bóveda")')).toBeVisible()
-    await expect(page.locator('input[placeholder="Otra vez, para comprobarla"]')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Registrarse', exact: true })).toBeVisible()
+    const back = page.getByRole('button', { name: 'Volver', exact: true })
 
-    await page.getByRole('button', { name: 'Iniciar Sesión', exact: true }).click()
-    await expect(page.locator('h2:has-text("Hola de nuevo")')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Entrar con correo', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Crea tu cuenta', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Crea tu cuenta' })).toBeVisible()
+    await expect(page.getByLabel('Otra vez, para comprobarla')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Crear cuenta', exact: true })).toBeVisible()
 
-    await page.click('button:has-text("¿Olvidaste tu contraseña de la nube?")')
-    await expect(page.locator('h2:has-text("Recuperar Acceso")')).toBeVisible()
-    await expect(page.locator('text=Esta acción solo restablece la contraseña de tu cuenta de la nube')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Enviar enlace de recuperación', exact: true })).toBeVisible()
+    await back.click()
+    await page.getByRole('button', { name: 'Entrar con correo', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Hola de nuevo' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Volver a Iniciar Sesión', exact: true }).click()
-    await expect(page.locator('h2:has-text("Hola de nuevo")')).toBeVisible()
+    await page.getByRole('button', { name: 'He olvidado la contraseña', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Cambiar la contraseña' })).toBeVisible()
+    await expect(page.getByText('La maestra no cambia')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Enviar correo', exact: true })).toBeVisible()
+
+    await back.click()
+    await expect(page.getByRole('heading', { name: 'Hola de nuevo' })).toBeVisible()
+    await back.click()
+    await expect(page.getByRole('heading', { name: 'Solo tú puedes leerlo.' })).toBeVisible()
   })
 
   test('validates password mismatch on registration', async ({ page }) => {
-    await page.getByRole('button', { name: 'Crear Cuenta', exact: true }).click()
-    await page.fill('input[type="email"]', 'nuevo-usuario@ejemplo.com')
-    await page.fill('input[placeholder="Tu contraseña"]', 'Password123!')
-    await page.fill('input[placeholder="Otra vez, para comprobarla"]', 'DifferentPassword456!')
+    await page.getByRole('button', { name: 'Crea tu cuenta', exact: true }).click()
+    await page.getByLabel('Correo', { exact: true }).fill('nuevo-usuario@ejemplo.com')
+    await page.getByLabel('Contraseña', { exact: true }).fill('Password123!')
+    await page.getByLabel('Otra vez, para comprobarla').fill('DifferentPassword456!')
 
-    await page.getByRole('button', { name: 'Registrarse', exact: true }).click()
+    await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click()
 
     await expect(page.locator('text=Las contraseñas no coinciden')).toBeVisible()
   })
 
   test('supports password visibility toggling', async ({ page }) => {
-    const passwordInput = page.locator('input[placeholder="Tu contraseña"]')
+    await page.getByRole('button', { name: 'Entrar con correo', exact: true }).click()
+    const passwordInput = page.getByLabel('Contraseña', { exact: true })
     await passwordInput.fill('SecretValue123')
 
     await expect(passwordInput).toHaveAttribute('type', 'password')
@@ -125,6 +125,13 @@ test.describe('Contras Onboarding, Security & Responsive Audit', () => {
     const hideButton = page.locator('button[aria-label="Ocultar contraseña"]').first()
     await hideButton.click()
     await expect(passwordInput).toHaveAttribute('type', 'password')
+  })
+
+  test('hides the readable part of the background while a password is being typed', async ({ page }) => {
+    await page.getByRole('button', { name: 'Entrar con correo', exact: true }).click()
+    await expect(page.locator('.unlock-field')).toHaveAttribute('data-covered', 'false')
+    await page.getByLabel('Contraseña', { exact: true }).focus()
+    await expect(page.locator('.unlock-field')).toHaveAttribute('data-covered', 'true')
   })
 
   test('enforces zero horizontal overflow at 1440px, 768px, and 375px and supports reduced motion', async ({ page }) => {
