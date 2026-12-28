@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useToast } from '../../../src/components/ui/ToastProvider'
 import { getFriendlyErrorMessage } from '../../../src/utils/errors'
 import { Sheet } from '../ui/Sheet'
-import { isOver, linkText, revokeLink, watchLinks, type SentLink } from './links'
+import { isOver, linkText, revokeLink, watchLinks, type SentLink } from '../../../src/core/share'
 
 /** Los enlaces que se han mandado, para ver si se han abierto y anularlos. */
 export default function LinksSheet({ onClose }: { onClose: () => void }) {

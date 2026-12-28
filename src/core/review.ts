@@ -1,5 +1,5 @@
-import type { Platform } from '../../../src/types'
-import { evaluatePassword, hasExposedPassword, hasWeakPassword } from '../../../src/utils/security'
+import type { Platform } from '../types'
+import { evaluatePassword, hasExposedPassword, hasWeakPassword } from '../utils/security'
 import { passwordOf, type WalletAccount } from './account'
 
 export type Problem = 'exposed' | 'weak' | 'reused'

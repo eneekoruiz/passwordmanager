@@ -20,6 +20,8 @@ interface MenuSheetProps {
   onInbox: () => void
   onImport: () => void
   onReconcile: () => void
+  onAutopilot: () => void
+  onReceived: () => void
 }
 
 const LOCK_AFTER = [
@@ -42,7 +44,7 @@ function useStored(key: string, fallback: string): [string, (value: string) => v
   ]
 }
 
-export default function MenuSheet({ cloud, travel, counts, onClose, onReview, onInbox, onImport, onReconcile }: MenuSheetProps) {
+export default function MenuSheet({ cloud, travel, counts, onClose, onReview, onInbox, onImport, onReconcile, onAutopilot, onReceived }: MenuSheetProps) {
   const vault = useVault()
   const { theme, setTheme } = useTheme()
   const { showToast } = useToast()
@@ -96,6 +98,7 @@ export default function MenuSheet({ cloud, travel, counts, onClose, onReview, on
       <Group title="Revisar">
         <Line icon={<AlertIcon />} label="Contraseñas por cambiar" detail={counts.change || 'Ninguna'} onSelect={() => onReview('change')} />
         <Line icon={<ShieldIcon />} label="Por comprobar" detail={counts.check || 'Ninguna'} onSelect={() => onReview('check')} />
+        <Line icon={<ShieldIcon />} label="Autopilot y cuentas huérfanas" onSelect={onAutopilot} />
         <Line
           icon={<SearchIcon />}
           label="Buscar en filtraciones"
@@ -107,6 +110,7 @@ export default function MenuSheet({ cloud, travel, counts, onClose, onReview, on
 
       <Group title="Compartido">
         <Line icon={<InboxIcon />} label="Enlaces que has mandado" onSelect={onInbox} />
+        <Line icon={<InboxIcon />} label="Lo que te han mandado" onSelect={onReceived} />
       </Group>
 
       <Group title="Privacidad">

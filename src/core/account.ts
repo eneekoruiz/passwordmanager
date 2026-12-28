@@ -1,6 +1,6 @@
-import type { Identity, Platform, SortMode, TwoFactorConfig } from '../../../src/types'
-import { accountDisplayName } from '../../../src/utils/account'
-import { LOCAL_IDENTITY_EMAIL } from '../../../src/utils/identity'
+import type { Identity, Platform, SortMode, TwoFactorConfig } from '../types'
+import { accountDisplayName } from '../utils/account'
+import { LOCAL_IDENTITY_EMAIL } from '../utils/identity'
 
 /** Una cuenta con la identidad (correo) a la que pertenece: lo que representa una tarjeta. */
 export interface WalletAccount {

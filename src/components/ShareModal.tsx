@@ -1,10 +1,7 @@
 import { useState, FormEvent } from 'react'
 import type { Platform } from '../types'
-import { db, auth } from '../services/firebase'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
-import { hashEmailForDirectory } from '../utils/security'
-import { generateId } from '../utils/id'
-import { generateSymmetricLinkKey, encryptForLink } from '../crypto/symmetric'
+import { createLink, shareToUser, type Lifetime } from '../core/share'
+import type { WalletAccount } from '../core/account'
 import { useToast } from './ui/ToastProvider'
 import { BottomSheet } from './ui/BottomSheet'
 
@@ -25,43 +22,17 @@ function payloadLabel(payload: SharePayload): string {
   return `${payload.bundleName} (${payload.platforms.length} plataformas)`
 }
 
-function buildPayloadString(
-  payload: SharePayload, 
-  hidePassword?: boolean,
-  options?: { includeTotp: boolean; includeNotes: boolean; includeCustomFields: boolean }
-): string {
-  const senderEmail = auth?.currentUser?.email || 'Usuario de Contras'
-
-  const filterPlatform = (p: Platform) => {
-    const newP = { ...p, id: generateId() } as any
-    delete newP.identityId
-    // Los archivos no se pueden abrir desde otra cuenta, y ahora llevan dentro su llave: no se mandan.
-    delete newP.attachments
-    if (!options?.includeTotp) {
-      delete newP.twoFactorAuth
-      delete newP.twoFactorAuths
-    }
-    if (!options?.includeNotes) delete newP.notes
-    if (!options?.includeCustomFields) delete newP.customFields
-    return newP as Platform
-  }
-
-  if (payload.type === 'single') {
-    return JSON.stringify({
-      type: 'single',
-      senderEmail,
-      identityEmail: payload.identityEmail,
-      hidePassword,
-      data: filterPlatform(payload.platform)
-    })
-  }
-  return JSON.stringify({
-    type: 'bundle',
-    senderEmail,
-    bundleName: payload.bundleName,
-    hidePassword,
-    data: payload.platforms.map(p => filterPlatform(p))
-  })
+function accountsOf(payload: SharePayload, excluded: Set<string>): WalletAccount[] {
+  const platforms = payload.type === 'single' ? [payload.platform] : payload.platforms.filter((platform) => !excluded.has(platform.id))
+  return platforms.map((platform) => ({
+    id: platform.id,
+    identityId: '',
+    identityEmail: (platform as Platform & { identityEmail?: string }).identityEmail ?? (payload.type === 'single' ? payload.identityEmail ?? '' : ''),
+    platform,
+    name: platform.name,
+    email: null,
+    handle: platform.username?.trim() || '',
+  }))
 }
 
 export function ShareModal({ payload, onClose }: ShareModalProps) {
@@ -91,57 +62,16 @@ export function ShareModal({ payload, onClose }: ShareModalProps) {
   const handleP2PShare = async (e: FormEvent) => {
     e.preventDefault()
     if (!email.trim() || !email.includes('@')) return
-
     setP2pStatus('loading')
     setP2pErrorMessage('')
-
     try {
-      if (!db) throw new Error('Firebase no está inicializado.')
-
-      const emailHash = await hashEmailForDirectory(email)
-      const directoryRef = doc(db, 'directory', emailHash)
-      const directorySnap = await getDoc(directoryRef)
-
-      if (!directorySnap.exists()) {
-        setP2pStatus('error')
-        setP2pErrorMessage('Este correo no está registrado en Contras o no tiene sincronización en la nube activa.')
-        return
-      }
-
-      const recipientUid = directorySnap.data()?.uid
-      if (!recipientUid) throw new Error('Datos del directorio corruptos.')
-
-      const publicKeyRef = doc(db, 'publicKeys', recipientUid)
-      const publicKeySnap = await getDoc(publicKeyRef)
-
-      if (!publicKeySnap.exists()) {
-        setP2pStatus('error')
-        setP2pErrorMessage('El destinatario aún no ha generado sus llaves de cifrado.')
-        return
-      }
-
-      const recipientPublicKeyJwk = publicKeySnap.data()?.publicKey
-      const { importKeyFromJwkString, encryptWithPublicKey } = await import('../crypto/asymmetric')
-      const publicKey = await importKeyFromJwkString(recipientPublicKeyJwk, 'public')
-      const payloadString = buildPayloadString(payload, false, { includeTotp, includeNotes, includeCustomFields })
-      const encryptedData = await encryptWithPublicKey(publicKey, payloadString)
-
-      const shareId = generateId()
-      const label = payload.type === 'single' ? payload.platform.name : `Bundle: ${payload.bundleName}`
-      const currentUser = auth?.currentUser
-      if (!currentUser?.uid) throw new Error('Debes estar autenticado para compartir. Recarga la app e inicia sesión.')
-      await setDoc(doc(db, 'shares', shareId), {
-        id: shareId,
-        recipientUid,
-        recipientEmail: email,
-        senderUid: currentUser.uid,
-        senderEmail: currentUser.email || '',
-        platformName: label,
-        payloadType: payload.type,
-        encryptedPayload: encryptedData,
-        createdAt: new Date().toISOString()
+      const accounts = accountsOf(payload, excludedPlatformIds)
+      if (accounts.length === 0) throw new Error('Debes seleccionar al menos una plataforma para compartir.')
+      await shareToUser(email.trim(), payload.type === 'single' ? payload.platform.name : payload.bundleName, accounts, payload.type === 'bundle', {
+        hasCodes: includeTotp,
+        hasNotes: includeNotes,
+        hasCustomFields: includeCustomFields,
       })
-
       setP2pStatus('success')
     } catch (error: any) {
       console.error('Error sharing p2p:', error)
@@ -154,67 +84,25 @@ export function ShareModal({ payload, onClose }: ShareModalProps) {
     e.preventDefault()
     setLinkStatus('loading')
     setLinkErrorMessage('')
-
     try {
-      if (!db) throw new Error('Firebase no está inicializado.')
-
-      const { key, base64Key } = await generateSymmetricLinkKey()
-      const filteredPayload = payload.type === 'bundle'
-        ? { ...payload, platforms: payload.platforms.filter(p => !excludedPlatformIds.has(p.id)) }
-        : payload
-
-      if (filteredPayload.type === 'bundle' && filteredPayload.platforms.length === 0) {
-        throw new Error('Debes seleccionar al menos una plataforma para compartir.')
+      const accounts = accountsOf(payload, excludedPlatformIds)
+      if (accounts.length === 0) throw new Error('Debes seleccionar al menos una plataforma para compartir.')
+      const lifetime: Lifetime = expiration === 'burn' ? 'once' : expiration === '1h' ? 'hour' : expiration === '24h' ? 'day' : expiration === '7d' ? 'week' : 'always'
+      let customExpiresAt: number | undefined
+      if (expiration === 'custom') {
+        if (!customExpirationDate) throw new Error('Debes seleccionar una fecha y hora.')
+        customExpiresAt = new Date(customExpirationDate).getTime()
+        if (customExpiresAt <= Date.now()) throw new Error('La fecha debe ser en el futuro.')
       }
-
-      const payloadString = buildPayloadString(filteredPayload, hidePassword, { includeTotp, includeNotes, includeCustomFields })
-      const { iv, ciphertext } = await encryptForLink(key, payloadString)
-
-      const burnAfterRead = expiration === 'burn'
-      let expiresAt: number | null = null
-      if (!burnAfterRead && expiration !== 'never') {
-        if (expiration === 'custom') {
-          if (!customExpirationDate) throw new Error('Debes seleccionar una fecha y hora.')
-          expiresAt = new Date(customExpirationDate).getTime()
-          if (expiresAt <= Date.now()) throw new Error('La fecha debe ser en el futuro.')
-        } else {
-          const hours = expiration === '1h' ? 1 : expiration === '24h' ? 24 : 168
-          expiresAt = Date.now() + hours * 60 * 60 * 1000
-        }
-      }
-
-      const linkId = generateId()
-      const label = payload.type === 'single' ? payload.platform.name : `${payload.bundleName} (${payload.platforms.length} cuentas)`
-      const currentUser = auth?.currentUser
-      if (!currentUser?.uid) throw new Error('Debes estar autenticado para generar un enlace. Recarga la app e inicia sesión.')
-      await setDoc(doc(db, 'links', linkId), {
-        id: linkId,
-        iv,
-        encryptedPayload: ciphertext,
-        createdAt: new Date().toISOString(),
-        expiresAt,
-        burnAfterRead,
-        burned: false,
-        payloadType: payload.type,
-        platformName: label,
-        senderUid: currentUser.uid,
-        viewsCount: 0,
-        viewedDevices: []
-      })
-
-      const base = window.location.href.split('#')[0]
-      const url = `${base}#/link/${linkId}?key=${base64Key}`
+      const url = await createLink(
+        payload.type === 'single' ? payload.platform.name : payload.bundleName,
+        accounts,
+        payload.type === 'bundle',
+        lifetime,
+        { hasCodes: includeTotp, hasNotes: includeNotes, hasCustomFields: includeCustomFields, hidePassword },
+        customExpiresAt,
+      )
       setGeneratedLink(url)
-      
-      try {
-        const localKeysStr = localStorage.getItem('contras_magic_keys') || '{}'
-        const localKeys = JSON.parse(localKeysStr)
-        localKeys[linkId] = base64Key
-        localStorage.setItem('contras_magic_keys', JSON.stringify(localKeys))
-      } catch (e) {
-        console.warn('Could not save magic key locally', e)
-      }
-
       setLinkStatus('success')
     } catch (error: any) {
       console.error('Error generating link:', error)

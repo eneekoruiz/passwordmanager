@@ -1,7 +1,7 @@
 /** Tarjetas inventadas, dibujadas como si se hubieran escaneado. Los documentos llevan escrito que son una muestra. */
 import type { FileAttachment } from '../../src/types'
-import { saveFile } from '../src/files/store'
-import { toJpeg } from '../src/scan/source'
+import { saveFile } from '../../src/core/files/store'
+import { toJpeg } from '../../src/core/scan/source'
 
 const W = 1012
 const H = 638

@@ -1,8 +1,8 @@
-import { POPULAR_SERVICES } from '../../../src/data/popularServices'
-import type { Platform } from '../../../src/types'
-import { generateId } from '../../../src/utils/id'
-import { LOCAL_IDENTITY_EMAIL, createPlatform } from '../../../src/utils/identity'
-import { getCanonicalPlatformName } from '../../../src/utils/platformUtils'
+import { POPULAR_SERVICES } from '../data/popularServices'
+import type { Platform } from '../types'
+import { generateId } from '../utils/id'
+import { LOCAL_IDENTITY_EMAIL, createPlatform } from '../utils/identity'
+import { getCanonicalPlatformName } from '../utils/platformUtils'
 
 /*
  * Lee lo que exportan otros gestores (Chrome, iCloud, Firefox, Bitwarden, 1Password…) y también una tabla o una

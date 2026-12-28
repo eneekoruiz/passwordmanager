@@ -236,7 +236,7 @@ function recordLocalMutationAt(profileId: string): void {
   }
 }
 
-/** Con `hasAutopilot` en falso no se da nada por verificado ni se añaden cuentas al entrar (Contras 2 lo pregunta). */
+/** Con `hasAutopilot` en falso no se da nada por verificado ni se añaden cuentas al entrar. Las dos interfaces lo llevan puesto: mismo backend, misma funcionalidad. */
 export function VaultProvider({ children, hasAutopilot = true }: { children: ReactNode; hasAutopilot?: boolean }) {
   const vaultRef = useRef(new CryptoVault())
   const storeRef = useRef(new VaultStore(vaultRef.current))

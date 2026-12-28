@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react'
 import { PLATE } from '../core/engraving'
 import { hasExposedPassword, hasWeakPassword } from '../../../src/utils/security'
-import { accessLabel, passwordOf, totpSecretOf, twoFactorLabel, type WalletAccount } from '../core/account'
+import { accessLabel, passwordOf, totpSecretOf, twoFactorLabel, type WalletAccount } from '../../../src/core/account'
 import { useTotp } from '../hooks/useTotp'
 import { AlertIcon, KeyIcon, ShieldIcon } from '../ui/icons'
 import { useBrand } from './brand'

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useToast } from '../../../src/components/ui/ToastProvider'
 import { getFriendlyErrorMessage } from '../../../src/utils/errors'
-import { totpSecretOf, type WalletAccount } from '../core/account'
-import { Chips, Toggle } from '../forms/fields'
+import { totpSecretOf, type WalletAccount } from '../../../src/core/account'
+import { Chips, TextField, Toggle } from '../forms/fields'
 import { AccountFront } from '../objects/AccountCard'
 import { CopyIcon, ShareIcon } from '../ui/icons'
 import { Sheet } from '../ui/Sheet'
-import { LIFETIMES, createLink, type Lifetime } from './links'
+import { LIFETIMES, createLink, shareToUser, type Lifetime } from '../../../src/core/share'
 
 interface ShareSheetProps {
   name: string
@@ -22,17 +22,28 @@ export default function ShareSheet({ name, accounts, isBundle, onClose }: ShareS
   const [lifetime, setLifetime] = useState<Lifetime>('day')
   const [hasCodes, setHasCodes] = useState(false)
   const [hasNotes, setHasNotes] = useState(false)
+  const [hasCustomFields, setHasCustomFields] = useState(false)
+  const [hidePassword, setHidePassword] = useState(false)
+  const [mode, setMode] = useState<'link' | 'user'>('link')
+  const [email, setEmail] = useState('')
+  const [isSent, setIsSent] = useState(false)
   const [link, setLink] = useState<string | null>(null)
   const [isBusy, setIsBusy] = useState(false)
   const picked = accounts.filter(({ id }) => chosen.has(id))
   const text = `${isBundle ? `${picked.length} cuentas` : `Mi cuenta de ${name}`}, por Contras`
 
+  const extras = { hasCodes, hasNotes, hasCustomFields, hidePassword }
   const create = async () => {
     setIsBusy(true)
     try {
-      setLink(await createLink(name, picked, isBundle, lifetime, { hasCodes, hasNotes }))
+      if (mode === 'user') {
+        await shareToUser(email.trim(), name, picked, isBundle, extras)
+        setIsSent(true)
+      } else {
+        setLink(await createLink(name, picked, isBundle, lifetime, extras))
+      }
     } catch (error) {
-      showToast(getFriendlyErrorMessage(error, 'No se pudo crear el enlace.'), 'error')
+      showToast(getFriendlyErrorMessage(error, mode === 'user' ? 'No se pudo mandar.' : 'No se pudo crear el enlace.'), 'error')
     }
     setIsBusy(false)
   }
@@ -45,6 +56,17 @@ export default function ShareSheet({ name, accounts, isBundle, onClose }: ShareS
     }
   }
   const send = () => navigator.share({ title: 'Contras', text, url: link! }).catch((error: Error) => error.name !== 'AbortError' && void copy())
+
+  if (isSent) {
+    return (
+      <Sheet title="Mandado" onClose={onClose}>
+        <p className="c2-text">Le ha llegado a {email.trim()} cifrado con su llave: lo verá en su buzón de Contras.</p>
+        <button type="button" className="c2-main" onClick={onClose}>
+          Cerrar
+        </button>
+      </Sheet>
+    )
+  }
 
   if (link) {
     return (
@@ -80,7 +102,17 @@ export default function ShareSheet({ name, accounts, isBundle, onClose }: ShareS
           </div>
         </div>
       )}
-      <p className="c2-text">Un enlace con lo justo para entrar: el usuario y la contraseña.</p>
+      <p className="c2-text">Lo justo para entrar: el usuario y la contraseña, por enlace o a otro usuario de Contras.</p>
+      <Chips<'link' | 'user'>
+        label="Cómo"
+        options={[
+          { value: 'link', label: 'Enlace' },
+          { value: 'user', label: 'Usuario de Contras' },
+        ]}
+        isOn={(value) => mode === value}
+        onPress={setMode}
+      />
+      {mode === 'user' && <TextField label="Su correo" value={email} onChange={setEmail} placeholder="persona@ejemplo.com" type="email" />}
       {isBundle && (
         <Chips
           label={`Cuentas (${picked.length} de ${accounts.length})`}
@@ -95,13 +127,22 @@ export default function ShareSheet({ name, accounts, isBundle, onClose }: ShareS
           }
         />
       )}
-      <Chips label="Hasta cuándo sirve" options={LIFETIMES} isOn={(value) => lifetime === value} onPress={setLifetime} />
+      {mode === 'link' && <Chips label="Hasta cuándo sirve" options={LIFETIMES} isOn={(value) => lifetime === value} onPress={setLifetime} />}
       {accounts.some(({ platform }) => totpSecretOf(platform)) && (
         <Toggle label="Incluir los códigos del segundo paso" note="Podrá generarlos siempre, no solo mientras dure el enlace." isOn={hasCodes} onChange={setHasCodes} />
       )}
       {accounts.some(({ platform }) => platform.notes?.trim()) && <Toggle label="Incluir las notas" isOn={hasNotes} onChange={setHasNotes} />}
-      <button type="button" className="c2-main" disabled={isBusy || picked.length === 0} onClick={() => void create()}>
-        {isBusy ? 'Cifrando…' : 'Crear el enlace'}
+      {accounts.some(({ platform }) => platform.customFields?.length) && (
+        <Toggle label="Incluir los campos personalizados" isOn={hasCustomFields} onChange={setHasCustomFields} />
+      )}
+      {mode === 'link' && <Toggle label="Ocultar la contraseña" note="Verá la cuenta, pero no podrá entrar." isOn={hidePassword} onChange={setHidePassword} />}
+      <button
+        type="button"
+        className="c2-main"
+        disabled={isBusy || picked.length === 0 || (mode === 'user' && !email.includes('@'))}
+        onClick={() => void create()}
+      >
+        {isBusy ? 'Cifrando…' : mode === 'user' ? 'Mandarlo' : 'Crear el enlace'}
       </button>
     </Sheet>
   )

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Platform } from '../../../src/types'
-import { createEmptyAccount } from '../../../src/utils/account'
+import type { Platform } from '../types'
+import { createEmptyAccount } from '../utils/account'
 import { passwordOf } from './account'
 import { finishAccount, missingIn, withTwoFactorList } from './editing'
 

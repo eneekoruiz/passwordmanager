@@ -1,7 +1,7 @@
 /** Una cartera inventada, con algo de cada cosa. */
 import type { FileAttachment, Identity, LocalCategory, LocalVaultItem, Platform, SyncDiffResult } from '../../src/types'
 import { createIdentity, createPlatform } from '../../src/utils/identity'
-import { createKind, type Kind } from '../src/core/local'
+import { createKind, type Kind } from '../../src/core/local'
 import { scan } from './scans'
 
 const DAY = 86_400_000

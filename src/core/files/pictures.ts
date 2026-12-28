@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FileAttachment } from '../../../src/types'
+import type { FileAttachment } from '../../types'
 import { openFile, type Access } from './store'
 import { useFileAccess } from './useFiles'
 

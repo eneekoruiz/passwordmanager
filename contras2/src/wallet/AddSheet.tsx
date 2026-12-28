@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { LocalVaultItem } from '../../../src/types'
-import { KINDS, KIND_ORDER, createKind, type Kind } from '../core/local'
+import { KINDS, KIND_ORDER, createKind, type Kind } from '../../../src/core/local'
 import { LocalFront } from '../objects/LocalObject'
 import { CameraIcon, FolderIcon, PasteIcon } from '../ui/icons'
 import { Sheet } from '../ui/Sheet'

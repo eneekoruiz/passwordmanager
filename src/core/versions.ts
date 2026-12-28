@@ -1,5 +1,5 @@
-import type { DocumentVaultItem, FileAttachment, FinanceVaultItem, LocalVaultItem, PaperworkVaultItem } from '../../../src/types'
-import { generateId } from '../../../src/utils/id'
+import type { DocumentVaultItem, FileAttachment, FinanceVaultItem, LocalVaultItem, PaperworkVaultItem } from '../types'
+import { generateId } from '../utils/id'
 import { dayText, parseDay } from './local'
 
 /*

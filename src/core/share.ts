@@ -1,14 +1,15 @@
 import { arrayUnion, collection, deleteDoc, doc, getDoc, increment, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore'
-import { decryptForLink, encryptForLink, generateSymmetricLinkKey, importSymmetricLinkKey } from '../../../src/crypto/symmetric'
-import { auth, db } from '../../../src/services/firebase'
-import type { Platform } from '../../../src/types'
-import { generateId } from '../../../src/utils/id'
-import type { WalletAccount } from '../core/account'
+import { decryptForLink, encryptForLink, generateSymmetricLinkKey, importSymmetricLinkKey } from '../crypto/symmetric'
+import { auth, db } from '../services/firebase'
+import type { Platform } from '../types'
+import { generateId } from '../utils/id'
+import type { WalletAccount } from './account'
+import { hashEmailForDirectory } from '../utils/security'
 
 /*
- * Enlaces para compartir. Lo que se guarda en la nube va cifrado con una llave que solo está en el propio enlace,
- * detrás de la almohadilla, que es la parte que los navegadores no mandan al servidor. Mismo formato que la v1:
- * un enlace hecho en una se abre en la otra.
+ * Compartir, igual en las dos interfaces: por enlace (cifrado con una llave que solo está en el propio
+ * enlace, detrás de la almohadilla) o a otro usuario de Contras (cifrado con su llave pública).
+ * Un enlace hecho en una interfaz se abre en la otra: mismo formato y misma colección.
  */
 
 export type Lifetime = 'once' | 'hour' | 'day' | 'week' | 'always'
@@ -25,29 +26,70 @@ const HOURS: Partial<Record<Lifetime, number>> = { hour: 1, day: 24, week: 168 }
 export interface Extras {
   hasCodes: boolean
   hasNotes: boolean
+  /** Campos personalizados de la cuenta. */
+  hasCustomFields?: boolean
+  /** Enseñar la cuenta sin la contraseña (solo tiene sentido en enlace). */
+  hidePassword?: boolean
 }
 
 /**
  * Lo justo para entrar. El historial de contraseñas, los códigos de recuperación, el teléfono, las claves de API y
  * los archivos no salen nunca: quien recibe la cuenta no los necesita, y quien la envía no se los espera.
  */
-export function slim(platform: Platform, { hasCodes, hasNotes }: Extras): Partial<Platform> {
+export function slim(platform: Platform, { hasCodes, hasNotes, hasCustomFields, hidePassword }: Extras): Partial<Platform> {
   return {
     id: generateId(),
     name: platform.name,
     username: platform.username,
-    accessMethods: platform.accessMethods,
+    ...(platform.url ? { url: platform.url } : {}),
+    accessMethods: hidePassword
+      ? (platform.accessMethods ?? []).filter((method) => method?.type !== 'PASSWORD')
+      : platform.accessMethods,
     ...(hasCodes ? { twoFactorAuths: platform.twoFactorAuths, twoFactorAuth: platform.twoFactorAuth } : {}),
     ...(hasNotes && platform.notes ? { notes: platform.notes } : {}),
+    ...(hasCustomFields && platform.customFields?.length ? { customFields: platform.customFields } : {}),
   }
 }
 
-export async function createLink(name: string, accounts: WalletAccount[], isBundle: boolean, lifetime: Lifetime, extras: Extras): Promise<string> {
+function contentOf(name: string, accounts: WalletAccount[], isBundle: boolean, extras: Extras) {
+  const senderEmail = auth?.currentUser?.email || 'Alguien'
+  const data = accounts.map((account) => ({ ...slim(account.platform, extras), ...(isBundle ? { identityEmail: account.identityEmail } : {}) }))
+  return isBundle
+    ? { type: 'bundle', senderEmail, bundleName: name, hidePassword: Boolean(extras.hidePassword), data }
+    : { type: 'single', senderEmail, identityEmail: accounts[0].identityEmail, hidePassword: Boolean(extras.hidePassword), data: data[0] }
+}
+
+/** Mandar cuentas a otro usuario de Contras, cifradas con su llave pública. Llegan a su buzón. */
+export async function shareToUser(email: string, name: string, accounts: WalletAccount[], isBundle: boolean, extras: Extras): Promise<void> {
   const user = auth?.currentUser
   if (!db || !user) throw new Error('Para compartir hace falta la nube. Entra en tu cuenta y prueba otra vez.')
-  const senderEmail = user.email || 'Alguien'
-  const data = accounts.map((account) => ({ ...slim(account.platform, extras), ...(isBundle ? { identityEmail: account.identityEmail } : {}) }))
-  const content = isBundle ? { type: 'bundle', senderEmail, bundleName: name, data } : { type: 'single', senderEmail, identityEmail: accounts[0].identityEmail, data: data[0] }
+  const directorySnap = await getDoc(doc(db, 'directory', await hashEmailForDirectory(email)))
+  if (!directorySnap.exists()) throw new Error('Este correo no está registrado en Contras o no tiene sincronización en la nube activa.')
+  const recipientUid = directorySnap.data()?.uid
+  if (!recipientUid) throw new Error('Datos del directorio corruptos.')
+  const publicKeySnap = await getDoc(doc(db, 'publicKeys', recipientUid))
+  if (!publicKeySnap.exists()) throw new Error('El destinatario aún no ha generado sus llaves de cifrado.')
+  const { importKeyFromJwkString, encryptWithPublicKey } = await import('../crypto/asymmetric')
+  const publicKey = await importKeyFromJwkString(publicKeySnap.data()?.publicKey, 'public')
+  const encryptedPayload = await encryptWithPublicKey(publicKey, JSON.stringify(contentOf(name, accounts, isBundle, extras)))
+  const shareId = generateId()
+  await setDoc(doc(db, 'shares', shareId), {
+    id: shareId,
+    recipientUid,
+    recipientEmail: email,
+    senderUid: user.uid,
+    senderEmail: user.email || '',
+    platformName: isBundle ? `Bundle: ${name}` : name,
+    payloadType: isBundle ? 'bundle' : 'single',
+    encryptedPayload,
+    createdAt: new Date().toISOString(),
+  })
+}
+
+export async function createLink(name: string, accounts: WalletAccount[], isBundle: boolean, lifetime: Lifetime, extras: Extras, customExpiresAt?: number | null): Promise<string> {
+  const user = auth?.currentUser
+  if (!db || !user) throw new Error('Para compartir hace falta la nube. Entra en tu cuenta y prueba otra vez.')
+  const content = contentOf(name, accounts, isBundle, extras)
 
   const { key, base64Key } = await generateSymmetricLinkKey()
   const { iv, ciphertext } = await encryptForLink(key, JSON.stringify(content))
@@ -58,7 +100,7 @@ export async function createLink(name: string, accounts: WalletAccount[], isBund
     iv,
     encryptedPayload: ciphertext,
     createdAt: new Date().toISOString(),
-    expiresAt: hours ? Date.now() + hours * 3_600_000 : null,
+    expiresAt: customExpiresAt !== undefined ? customExpiresAt : hours ? Date.now() + hours * 3_600_000 : null,
     burnAfterRead: lifetime === 'once',
     burned: false,
     payloadType: isBundle ? 'bundle' : 'single',
@@ -93,6 +135,12 @@ export function watchLinks(onChange: (links: SentLink[]) => void, onError: () =>
     (snapshot) => onChange(snapshot.docs.map((entry) => entry.data() as SentLink).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))),
     onError,
   )
+}
+
+/** Cambiar cuándo caduca un enlace ya mandado (o volver a activarlo si era de un solo uso). */
+export async function updateLinkExpiry(id: string, expiresAt: number | null, burnAfterRead: boolean) {
+  if (!db) throw new Error('Sin conexión con la nube.')
+  await updateDoc(doc(db, 'links', id), { expiresAt, burnAfterRead, burned: false })
 }
 
 export async function revokeLink(id: string) {
@@ -162,4 +210,42 @@ export function readContent(content: Record<string, unknown>): Received {
 async function deviceMark(): Promise<string> {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(navigator.userAgent))
   return Array.from(new Uint8Array(hash).slice(0, 8), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+// ---- Lo que te han mandado (usuario de Contras) ---------------------------------------------------
+
+export interface ReceivedShare {
+  id: string
+  senderEmail: string
+  platformName: string
+  payloadType?: 'single' | 'bundle'
+  encryptedPayload: string
+  createdAt: string
+}
+
+export function watchReceivedShares(onChange: (shares: ReceivedShare[]) => void, onError: () => void): () => void {
+  const user = auth?.currentUser
+  if (!db || !user) {
+    onChange([])
+    return () => {}
+  }
+  return onSnapshot(
+    query(collection(db, 'shares'), where('recipientUid', '==', user.uid)),
+    (snapshot) =>
+      onChange(snapshot.docs.map((entry) => entry.data() as ReceivedShare).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))),
+    onError,
+  )
+}
+
+/** Descifra lo recibido con la llave privada de esta bóveda. No guarda nada: eso lo decide quien lo abre. */
+export async function openReceivedShare(share: ReceivedShare, privateKeyJwk: string): Promise<Received> {
+  const { importKeyFromJwkString, decryptWithPrivateKey } = await import('../crypto/asymmetric')
+  const privateKey = await importKeyFromJwkString(privateKeyJwk, 'private')
+  const content = JSON.parse(await decryptWithPrivateKey(privateKey, share.encryptedPayload))
+  return readContent(content)
+}
+
+export async function discardReceivedShare(id: string) {
+  if (!db) throw new Error('Sin conexión con la nube.')
+  await deleteDoc(doc(db, 'shares', id))
 }

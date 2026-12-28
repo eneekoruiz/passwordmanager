@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useToast } from '../../../src/components/ui/ToastProvider'
 import { useVault } from '../../../src/context/VaultContext'
 import { getFriendlyErrorMessage } from '../../../src/utils/errors'
-import { classifyImport, readAccounts } from '../core/importing'
+import { classifyImport, readAccounts } from '../../../src/core/importing'
 import { AreaField } from '../forms/fields'
 import { Sheet } from '../ui/Sheet'
 

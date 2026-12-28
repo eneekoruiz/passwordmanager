@@ -25,6 +25,8 @@ import type { LocalCategory, VaultGroupMode, SortMode } from './types'
 import type { CloudSyncResult } from './context/VaultContext'
 import type { UnsavedFormActions } from './components/AccountForm'
 import { useToast } from './components/ui/ToastProvider'
+import { makeBackup, restoreBackup } from './core/files/backup'
+import { rekeyOldFiles } from './core/files/rekey'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -56,6 +58,9 @@ function readStoredSortMode(): SortMode {
 }
 
 function VaultApp() {
+  const vault = useVault()
+  const latestVault = useRef(vault)
+  latestVault.current = vault
   const {
     isReady,
     isUnlocked,
@@ -68,10 +73,8 @@ function VaultApp() {
     deletePlatform,
     saveLocalItem,
     deleteLocalItem,
-    exportBackup,
     verifyCurrentMasterPassword,
     changeCurrentMasterPassword,
-    importBackup,
     importMassiveAccounts,
     currentProfileName,
     currentProfileId,
@@ -93,7 +96,9 @@ function VaultApp() {
     cloudUserEmail,
     localCategories,
     isVaultLoaded,
-  } = useVault()
+    masterKey,
+    cloudUserId,
+  } = vault
 
   const { showToast, dismissToast } = useToast()
 
@@ -1047,21 +1052,30 @@ function VaultApp() {
     }
   }
 
+  // Igual que en Contras 2: los archivos antiguos se cifraron con la maestra actual; antes de cambiarla, llave propia.
+  const handleChangeMasterPassword = async (currentPassword: string, nextPassword: string, recoveryPhrase: string) => {
+    await rekeyOldFiles(vault, { masterKey, uid: cloudUserId })
+    await changeCurrentMasterPassword(currentPassword, nextPassword, recoveryPhrase)
+  }
+
+  // Copia completa compartida con Contras 2: también lo «solo en este dispositivo» y los archivos.
   const handleExportBackup = async (password: string) => {
-    const backupJsonString = await exportBackup(password)
-    const blob = new Blob([backupJsonString], { type: 'application/json' })
+    const { blob, missing } = await makeBackup(vault, { masterKey, uid: cloudUserId }, password)
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `contras_backup_${new Date().toISOString().split('T')[0]}.json`
+    link.download = `contras_copia_${new Date().toISOString().split('T')[0]}.json`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
+    if (missing > 0) {
+      showToast(`Copia descargada, pero ${missing === 1 ? 'un archivo no va' : `${missing} archivos no van`} dentro: no ${missing === 1 ? 'está' : 'están'} en este dispositivo.`, 'info')
+    }
   }
 
   const handleImportBackup = async (backupJsonString: string, password: string) => {
-    await importBackup(backupJsonString, password)
+    await restoreBackup(() => latestVault.current, backupJsonString, password)
     setSelectedId(null)
     setSelectedPlatformName(null)
   }
@@ -1538,7 +1552,7 @@ function VaultApp() {
         identities={identities}
         localItems={localItems}
         onVerifyMasterPassword={verifyCurrentMasterPassword}
-        onChangeMasterPassword={changeCurrentMasterPassword}
+        onChangeMasterPassword={handleChangeMasterPassword}
         travelModeEnabled={travelModeEnabled}
         onEnableTravelMode={enableTravelMode}
         onDisableTravelMode={disableTravelMode}
@@ -1987,7 +2001,7 @@ function VaultApp() {
         identities={identities}
         localItems={localItems}
         onVerifyMasterPassword={verifyCurrentMasterPassword}
-        onChangeMasterPassword={changeCurrentMasterPassword}
+        onChangeMasterPassword={handleChangeMasterPassword}
         travelModeEnabled={travelModeEnabled}
         onEnableTravelMode={enableTravelMode}
         onDisableTravelMode={disableTravelMode}

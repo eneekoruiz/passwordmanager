@@ -1,8 +1,8 @@
 import { openDB, type IDBPDatabase } from 'idb'
-import { StorageService } from '../../../src/services/StorageService'
-import type { FileAttachment } from '../../../src/types'
-import { importFileKey, newFileKey } from '../../../src/utils/fileKey'
-import { generateId } from '../../../src/utils/id'
+import { StorageService } from '../../services/StorageService'
+import type { FileAttachment } from '../../types'
+import { importFileKey, newFileKey } from '../../utils/fileKey'
+import { generateId } from '../../utils/id'
 
 /*
  * Archivos y fotos. Cada uno con su propia llave (ver `fileKey`). Hay una copia cifrada en el dispositivo, para

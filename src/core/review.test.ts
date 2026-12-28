@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Platform } from '../../../src/types'
-import { createIdentity, createPlatform } from '../../../src/utils/identity'
+import type { Platform } from '../types'
+import { createIdentity, createPlatform } from '../utils/identity'
 import { toWalletAccounts } from './account'
 import { isChecked, problemText, reviewAccounts } from './review'
 

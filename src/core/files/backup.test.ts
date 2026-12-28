@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CryptoVault } from '../../../src/crypto/CryptoVault'
-import { base64ToBytes, bytesToBase64, bytesToString, stringToBytes } from '../../../src/crypto/encoding'
-import type { Identity, LocalCategory, LocalVaultItem } from '../../../src/types'
+import { CryptoVault } from '../../crypto/CryptoVault'
+import { base64ToBytes, bytesToBase64, bytesToString, stringToBytes } from '../../crypto/encoding'
+import type { Identity, LocalCategory, LocalVaultItem } from '../../types'
 import { makeBackup, restoreBackup } from './backup'
 import { deleteFile, openFile, saveFile } from './store'
 

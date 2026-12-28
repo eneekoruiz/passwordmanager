@@ -5,7 +5,7 @@ import type { Identity, LocalCategory } from '../../../src/types'
 import { getFriendlyErrorMessage } from '../../../src/utils/errors'
 import { generateId } from '../../../src/utils/id'
 import { identityMatchesEmail } from '../../../src/utils/identity'
-import { folderList } from '../core/local'
+import { folderList } from '../../../src/core/local'
 import { SelectField, TextField, Toggle } from '../forms/fields'
 import { Sheet } from '../ui/Sheet'
 

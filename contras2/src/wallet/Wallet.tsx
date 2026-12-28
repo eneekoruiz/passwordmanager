@@ -6,13 +6,13 @@ import { HELEN_ITEM_ID, draftFromHash } from '../../../src/services/helen'
 import type { Identity, LocalCategory, LocalVaultItem, SortMode } from '../../../src/types'
 import { getFriendlyErrorMessage } from '../../../src/utils/errors'
 import { LOCAL_IDENTITY_EMAIL, identityMatchesEmail } from '../../../src/utils/identity'
-import { searchAccounts, sortAccounts, toWalletAccounts, type WalletAccount } from '../core/account'
-import { createKind, folderTree, needsAttention, searchLocal, sortLocal, type Kind } from '../core/local'
-import { reviewAccounts } from '../core/review'
-import { forgetPictures } from '../files/pictures'
-import { useDraftFiles } from '../files/useDraftFiles'
-import { useFileUploads } from '../files/useFiles'
-import { allFiles } from '../files/walk'
+import { searchAccounts, sortAccounts, toWalletAccounts, type WalletAccount } from '../../../src/core/account'
+import { createKind, folderTree, needsAttention, searchLocal, sortLocal, type Kind } from '../../../src/core/local'
+import { reviewAccounts } from '../../../src/core/review'
+import { forgetPictures } from '../../../src/core/files/pictures'
+import { useDraftFiles } from '../../../src/core/files/useDraftFiles'
+import { useFileUploads } from '../../../src/core/files/useFiles'
+import { allFiles } from '../../../src/core/files/walk'
 import type { AccountTarget } from '../forms/AccountEditor'
 import type { LocalTarget } from '../forms/LocalEditor'
 import { useCloudSync } from '../hooks/useCloudSync'
@@ -42,11 +42,13 @@ const ImportSheet = lazy(() => import('../settings/ImportSheet'))
 const ReconcileSheet = lazy(() => import('../settings/ReconcileSheet'))
 const ConflictSheet = lazy(() => import('../settings/ConflictSheet'))
 const HelenInbox = lazy(() => import('../../../src/components/Helen').then((m) => ({ default: m.HelenInbox })))
+const AutopilotModal = lazy(() => import('../../../src/components/AutopilotModal').then((m) => ({ default: m.AutopilotModal })))
+const InboxModal = lazy(() => import('../../../src/components/InboxModal').then((m) => ({ default: m.InboxModal })))
 
 const SORT_KEY = 'contras.sortMode'
 type Filter = 'change' | 'check' | 'expiring' | null
 type Overlay =
-  | { kind: 'add' | 'menu' | 'inbox' | 'import' | 'reconcile' | 'identity' }
+  | { kind: 'add' | 'menu' | 'inbox' | 'import' | 'reconcile' | 'identity' | 'autopilot' | 'received' }
   | { kind: 'folder'; parentId: string | null }
   | { kind: 'share'; name: string; accounts: WalletAccount[]; isBundle: boolean }
   | { kind: 'delete-identity'; identity: Identity }
@@ -477,6 +479,8 @@ export default function Wallet() {
               onInbox={() => setOverlay({ kind: 'inbox' })}
               onImport={() => setOverlay({ kind: 'import' })}
               onReconcile={() => setOverlay({ kind: 'reconcile' })}
+              onAutopilot={() => setOverlay({ kind: 'autopilot' })}
+              onReceived={() => setOverlay({ kind: 'received' })}
             />
           </Suspense>
         )}
@@ -517,6 +521,20 @@ export default function Wallet() {
         {overlay?.kind === 'import' && (
           <Suspense key="import" fallback={null}>
             <ImportSheet onClose={dismiss} />
+          </Suspense>
+        )}
+        {overlay?.kind === 'autopilot' && (
+          <Suspense key="autopilot" fallback={null}>
+            <div className="c2-legacy">
+              <AutopilotModal isOpen onClose={dismiss} onEditPlatform={() => { dismiss(); go('accounts') }} />
+            </div>
+          </Suspense>
+        )}
+        {overlay?.kind === 'received' && (
+          <Suspense key="received" fallback={null}>
+            <div className="c2-legacy">
+              <InboxModal isOpen onClose={dismiss} />
+            </div>
           </Suspense>
         )}
         {overlay?.kind === 'reconcile' && (

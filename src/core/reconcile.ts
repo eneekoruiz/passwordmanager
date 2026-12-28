@@ -1,7 +1,7 @@
-import { POPULAR_SERVICES } from '../../../src/data/popularServices'
-import type { Identity, Platform } from '../../../src/types'
-import { LOCAL_IDENTITY_EMAIL } from '../../../src/utils/identity'
-import { getCanonicalPlatformName } from '../../../src/utils/platformUtils'
+import { POPULAR_SERVICES } from '../data/popularServices'
+import type { Identity, Platform } from '../types'
+import { LOCAL_IDENTITY_EMAIL } from '../utils/identity'
+import { getCanonicalPlatformName } from '../utils/platformUtils'
 import { codeSecret, domainOf, storedPassword, type ImportedAccount } from './importing'
 
 /*

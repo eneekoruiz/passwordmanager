@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { evaluatePassword } from '../../../src/utils/security'
+import { evaluatePassword } from '../utils/security'
 import { makePhrase } from './phrase'
 
 it('se puede pronunciar, no se repite y no cuenta como débil', () => {

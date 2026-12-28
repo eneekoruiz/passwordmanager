@@ -23,7 +23,7 @@ const repo = path.resolve(here, '..')
 function demoVault() {
   const swaps = [
     { ends: 'context/VaultContext', real: path.join(repo, 'src/context/VaultContext.tsx'), fake: path.join(here, 'demo/VaultContext.tsx') },
-    { ends: '/links', real: path.join(here, 'src/share/links.ts'), fake: path.join(here, 'demo/links.ts') },
+    { ends: '/share', real: path.join(repo, 'src/core/share.ts'), fake: path.join(here, 'demo/links.ts') },
   ]
   return {
     name: 'contras2-demo-vault',
@@ -127,5 +127,8 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-  test: { include: ['src/**/*.test.ts'] },
+  test: {
+    include: ['src/**/*.test.ts', '../src/core/**/*.test.ts'],
+    exclude: ['**/node_modules/**', '**/dist/**'],
+  },
 }))

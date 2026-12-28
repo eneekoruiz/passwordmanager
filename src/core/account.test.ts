@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createIdentity, createPlatform } from '../../../src/utils/identity'
+import { createIdentity, createPlatform } from '../utils/identity'
 import { accessLabel, passwordOf, searchAccounts, sortAccounts, toWalletAccounts, totpSecretOf, twoFactorLabel } from './account'
 
 const identity = {

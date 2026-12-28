@@ -1,4 +1,4 @@
-import { secureRandomInt } from '../../../src/utils/random'
+import { secureRandomInt } from '../utils/random'
 
 const CONSONANTS = ['b', 'c', 'd', 'f', 'g', 'j', 'l', 'm', 'n', 'p', 'r', 's', 't', 'v', 'z', 'ch', 'tr', 'br', 'cl', 'pl']
 const VOWELS = ['a', 'e', 'i', 'o', 'u']

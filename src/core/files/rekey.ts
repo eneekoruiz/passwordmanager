@@ -1,5 +1,5 @@
-import type { useVault } from '../../../src/context/VaultContext'
-import type { FileAttachment, LocalVaultItem, Platform } from '../../../src/types'
+import type { useVault } from '../../context/VaultContext'
+import type { FileAttachment, LocalVaultItem, Platform } from '../../types'
 import { deleteFile, openFile, saveFile, uploadFile, type Access } from './store'
 import { allFiles, mapFiles } from './walk'
 

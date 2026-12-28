@@ -1,8 +1,8 @@
-import { CryptoVault } from '../../../src/crypto/CryptoVault'
-import { base64ToBytes, bytesToBase64, bytesToString, stringToBytes } from '../../../src/crypto/encoding'
-import type { useVault } from '../../../src/context/VaultContext'
-import type { EncryptedPayload } from '../../../src/crypto/types'
-import type { LocalCategory, LocalVaultItem } from '../../../src/types'
+import { CryptoVault } from '../../crypto/CryptoVault'
+import { base64ToBytes, bytesToBase64, bytesToString, stringToBytes } from '../../crypto/encoding'
+import type { useVault } from '../../context/VaultContext'
+import type { EncryptedPayload } from '../../crypto/types'
+import type { LocalCategory, LocalVaultItem } from '../../types'
 import { keepSealed, sealedFile, type Access } from './store'
 import { allFiles } from './walk'
 

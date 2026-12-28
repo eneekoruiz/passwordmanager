@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useVault } from '../../../src/context/VaultContext'
-import type { FileAttachment, Identity, LocalVaultItem } from '../../../src/types'
+import { useVault } from '../../context/VaultContext'
+import type { FileAttachment, Identity, LocalVaultItem } from '../../types'
 import { uploadFile, type Access } from './store'
 import { allFiles, mapFiles } from './walk'
 

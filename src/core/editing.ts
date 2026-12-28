@@ -1,6 +1,6 @@
-import type { Platform, TwoFactorConfig } from '../../../src/types'
-import { generateId } from '../../../src/utils/id'
-import { normalizeAccount } from '../../../src/utils/normalizeAccount'
+import type { Platform, TwoFactorConfig } from '../types'
+import { generateId } from '../utils/id'
+import { normalizeAccount } from '../utils/normalizeAccount'
 import { passwordOf } from './account'
 
 /**

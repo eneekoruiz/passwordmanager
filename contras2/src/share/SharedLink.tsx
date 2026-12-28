@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '../../../src/components/ui/ToastProvider'
 import { LOCAL_IDENTITY_EMAIL, createIdentity, createPlatform } from '../../../src/utils/identity'
-import { passwordOf, toWalletAccounts, type WalletAccount } from '../core/account'
+import { passwordOf, toWalletAccounts, type WalletAccount } from '../../../src/core/account'
 import { Dial } from '../lock/Dial'
 import { CopyIcon, EyeIcon, EyeOffIcon } from '../ui/icons'
 import { accountEntry } from '../wallet/entry'
 import { OpenableCard } from '../wallet/OpenableCard'
-import { findLink, type Received, type Sealed } from './links'
+import { findLink, type Received, type Sealed } from '../../../src/core/share'
 
 type State = { at: 'looking' } | { at: 'sealed'; link: Sealed } | { at: 'open'; content: Received } | { at: 'gone' } | { at: 'failed' }
 

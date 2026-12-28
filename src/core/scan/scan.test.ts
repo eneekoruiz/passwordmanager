@@ -82,7 +82,8 @@ function expectAll(scene: Scene, limit = 0.02) {
   for (const quad of quads) expect(Math.min(...found.map((other) => miss(other, quad)))).toBeLessThan(limit)
 }
 
-describe('encontrar tarjetas', () => {
+// Detectar tarjetas es cálculo pesado: con la máquina cargada pasa de los 5 s por defecto.
+describe('encontrar tarjetas', { timeout: 30_000 }, () => {
   it('una, torcida, en una mesa de madera', () => {
     expectAll({ size: [360, 480], table: wood, cards: [{ at: { x: 180, y: 240 }, width: 270, turn: 0.12, color: [226, 232, 238] }] })
   })

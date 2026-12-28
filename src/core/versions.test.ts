@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { DocumentVaultItem, FileAttachment, FinanceVaultItem } from '../../../src/types'
-import { createLocalVaultItem, normalizeLocalVaultItem } from '../../../src/utils/vaultItem'
+import type { DocumentVaultItem, FileAttachment, FinanceVaultItem } from '../types'
+import { createLocalVaultItem, normalizeLocalVaultItem } from '../utils/vaultItem'
 import { addPast, dropVersion, otherFiles, pastVersions, renew, restore, scanOf, spanText } from './versions'
 
 const file = (id: string, extra: Partial<FileAttachment> = {}): FileAttachment => ({ id, name: id, size: 1, mimeType: 'image/jpeg', uploadedAt: '', chunks: 0, role: 'front', isScan: true, ...extra })

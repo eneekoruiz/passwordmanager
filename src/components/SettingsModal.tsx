@@ -11,6 +11,8 @@ import { ReusedPasswordsModal } from './ReusedPasswordsModal'
 import { OldPasswordsModal } from './OldPasswordsModal'
 import { SecurityReviewHub } from './SecurityReviewHub'
 import { HelenLinkSettings } from './Helen'
+import { ReconcileModal } from './ReconcileModal'
+import { ScannerModal } from './ScannerModal'
 import { linkFromItems } from '../services/helen'
 
 type PlaintextExportFormat = 'csv' | 'json' | 'zip' | 'agent'
@@ -124,6 +126,8 @@ export function SettingsModal({
   const [reusedPasswordsModalOpen, setReusedPasswordsModalOpen] = useState(false)
   const [oldPasswordsModalOpen, setOldPasswordsModalOpen] = useState(false)
   const [securityReviewHubOpen, setSecurityReviewHubOpen] = useState(false)
+  const [reconcileModalOpen, setReconcileModalOpen] = useState(false)
+  const [scannerModalOpen, setScannerModalOpen] = useState(false)
   const [highlightCsvExport, setHighlightCsvExport] = useState(false)
   const csvExportRef = useRef<HTMLDivElement>(null)
       
@@ -718,12 +722,22 @@ export function SettingsModal({
                     <h3 className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">Datos y Copias de Seguridad</h3>
                     <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm flex flex-col divide-y divide-black/[0.04]">
                       <MenuItem
-                        title="Importación Masiva (TSV)"
-                        subtitle="Pega filas de Google Docs u Hojas de cálculo."
+                        title="Traer cuentas de otro sitio"
+                        subtitle="CSV de Apple, Google, Chrome… o una tabla pegada."
                         onClick={() => {
                           onClose()
                           onOpenImportText()
                         }}
+                      />
+                      <MenuItem
+                        title="Escanear mis tarjetas"
+                        subtitle="DNI, tarjetas y documentos, con recorte automático."
+                        onClick={() => setScannerModalOpen(true)}
+                      />
+                      <MenuItem
+                        title="Comparar con Apple y Google"
+                        subtitle="Reconciliación local, sin guardar los CSV."
+                        onClick={() => setReconcileModalOpen(true)}
                       />
                       <MenuItem
                         title="Restaurar Copia Cifrada"
@@ -1442,6 +1456,8 @@ export function SettingsModal({
         })}
         onEditPlatform={onEditPlatform}
       />
+      <ReconcileModal isOpen={reconcileModalOpen} onClose={() => setReconcileModalOpen(false)} />
+      <ScannerModal isOpen={scannerModalOpen} onClose={() => setScannerModalOpen(false)} />
       <SecurityReviewHub
         isOpen={securityReviewHubOpen}
         onClose={() => setSecurityReviewHubOpen(false)}

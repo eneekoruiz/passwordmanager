@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FileAttachment } from '../../../src/types'
+import type { FileAttachment } from '../../types'
 
 /** Una nube de mentira que apunta todo lo que le llega. */
 const cloud = vi.hoisted(() => ({ files: new Map<string, { name: string; type: string; key: CryptoKey; data: ArrayBuffer }>() }))
-vi.mock('../../../src/services/StorageService', () => ({
+vi.mock('../../services/StorageService', () => ({
   StorageService: {
     uploadDocument: async (_uid: string, key: CryptoKey, file: File) => {
       const id = `nube-${cloud.files.size + 1}`

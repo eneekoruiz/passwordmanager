@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { LocalCategory, LocalVaultItem, WifiVaultItem } from '../../../src/types'
-import { createLocalVaultItem } from '../../../src/utils/vaultItem'
+import type { LocalCategory, LocalVaultItem, WifiVaultItem } from '../types'
+import { createLocalVaultItem } from '../utils/vaultItem'
 import { cardNetwork, deadlineOf, deadlineText, folderList, folderTree, groupDigits, moneyText, needsAttention, parseDay, searchLocal, wifiCode } from './local'
 
 const make = (type: LocalVaultItem['type'], fields: object) => ({ ...createLocalVaultItem(type), ...fields }) as LocalVaultItem

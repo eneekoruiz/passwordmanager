@@ -30,9 +30,9 @@ test.describe('Contras Onboarding, Security & Responsive Audit', () => {
     await expect(registerTab).toBeVisible()
 
     await expect(page.locator('input[type="email"]')).toBeVisible()
-    await expect(page.locator('input[placeholder="Escribe tu contraseña de acceso"]')).toBeVisible()
+    await expect(page.locator('input[placeholder="Tu contraseña"]')).toBeVisible()
 
-    const googleButton = page.locator('button:has-text("Google (Método secundario)")')
+    const googleButton = page.locator('button:has-text("Continuar con Google")')
     await expect(googleButton).toBeVisible()
     await expect(googleButton).toBeEnabled()
 
@@ -60,7 +60,7 @@ test.describe('Contras Onboarding, Security & Responsive Audit', () => {
       }) as typeof window.open
     })
 
-    const googleButton = page.locator('button:has-text("Google (Método secundario)")')
+    const googleButton = page.locator('button:has-text("Continuar con Google")')
     await expect(googleButton).toBeVisible()
     await googleButton.click()
 
@@ -85,7 +85,7 @@ test.describe('Contras Onboarding, Security & Responsive Audit', () => {
   test('switches between Login, Register, and Forgot Password modes', async ({ page }) => {
     await page.getByRole('button', { name: 'Crear Cuenta', exact: true }).click()
     await expect(page.locator('h2:has-text("Crea tu Bóveda")')).toBeVisible()
-    await expect(page.locator('input[placeholder="Repite tu contraseña de acceso"]')).toBeVisible()
+    await expect(page.locator('input[placeholder="Otra vez, para comprobarla"]')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Registrarse', exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Iniciar Sesión', exact: true }).click()
@@ -104,8 +104,8 @@ test.describe('Contras Onboarding, Security & Responsive Audit', () => {
   test('validates password mismatch on registration', async ({ page }) => {
     await page.getByRole('button', { name: 'Crear Cuenta', exact: true }).click()
     await page.fill('input[type="email"]', 'nuevo-usuario@ejemplo.com')
-    await page.fill('input[placeholder="Escribe tu contraseña de acceso"]', 'Password123!')
-    await page.fill('input[placeholder="Repite tu contraseña de acceso"]', 'DifferentPassword456!')
+    await page.fill('input[placeholder="Tu contraseña"]', 'Password123!')
+    await page.fill('input[placeholder="Otra vez, para comprobarla"]', 'DifferentPassword456!')
 
     await page.getByRole('button', { name: 'Registrarse', exact: true }).click()
 
@@ -113,7 +113,7 @@ test.describe('Contras Onboarding, Security & Responsive Audit', () => {
   })
 
   test('supports password visibility toggling', async ({ page }) => {
-    const passwordInput = page.locator('input[placeholder="Escribe tu contraseña de acceso"]')
+    const passwordInput = page.locator('input[placeholder="Tu contraseña"]')
     await passwordInput.fill('SecretValue123')
 
     await expect(passwordInput).toHaveAttribute('type', 'password')

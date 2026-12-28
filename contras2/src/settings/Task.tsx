@@ -6,10 +6,10 @@ import { getFriendlyErrorMessage } from '../../../src/utils/errors'
 import { buildAgentVaultJson, buildPlaintextCsv, buildPlaintextJson, downloadPlaintextFile, downloadPlaintextZip } from '../../../src/utils/exportVault'
 import { evaluatePassword } from '../../../src/utils/security'
 import { AreaField, Chips, SecretField, TextField } from '../forms/fields'
-import { makeBackup, restoreBackup } from '../files/backup'
+import { makeBackup, restoreBackup } from '../../../src/core/files/backup'
 import { downloadBlob } from '../ui/download'
-import { rekeyOldFiles } from '../files/rekey'
-import { useFileAccess } from '../files/useFiles'
+import { rekeyOldFiles } from '../../../src/core/files/rekey'
+import { useFileAccess } from '../../../src/core/files/useFiles'
 import type { TravelMode } from '../hooks/useTravelMode'
 
 export const TASKS = {

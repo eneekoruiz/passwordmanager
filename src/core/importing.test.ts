@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LOCAL_IDENTITY_EMAIL } from '../../../src/utils/identity'
+import { LOCAL_IDENTITY_EMAIL } from '../utils/identity'
 import { accountKey, classifyImport, codeSecret, domainOf, parseTable, readAccounts } from './importing'
 
 const passwordsOf = (text: string) => readAccounts(text).accounts.map(({ platform }) => platform.accessMethods[0]?.password)

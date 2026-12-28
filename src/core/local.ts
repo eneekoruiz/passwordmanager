@@ -1,5 +1,5 @@
-import type { DocumentTemplateType, LocalCategory, LocalVaultItem, LocalVaultItemType, SortMode, WifiVaultItem } from '../../../src/types'
-import { createLocalVaultItem, vaultItemDisplayName } from '../../../src/utils/vaultItem'
+import type { DocumentTemplateType, LocalCategory, LocalVaultItem, LocalVaultItemType, SortMode, WifiVaultItem } from '../types'
+import { createLocalVaultItem, vaultItemDisplayName } from '../utils/vaultItem'
 
 /** Los tipos de la v1 y uno más: las claves de API, que se guardan como licencias con esta etiqueta. */
 export type Kind = LocalVaultItemType | 'API_KEY'

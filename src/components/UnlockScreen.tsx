@@ -13,7 +13,7 @@ function SecurityNote() {
   return (
     <div className="rounded-2xl border border-amber-100 bg-amber-50/80 dark:border-amber-700/50 dark:bg-amber-900/20 p-3 text-left text-[11px] leading-relaxed text-amber-800 dark:text-amber-200/80">
       <p>
-        <span className="font-bold">💡 Nota de seguridad:</span> Tu Contraseña Maestra no es la de tu correo. Es una clave única que solo tú conoces. No se envía a nuestros servidores, por lo que si la pierdes, no podremos recuperarla.
+        <span className="font-bold">Nota de seguridad:</span> Tu Contraseña Maestra no es la de tu correo. Es una clave única que solo tú conoces. No se envía a nuestros servidores, por lo que si la pierdes, no podremos recuperarla.
       </p>
     </div>
   )
@@ -78,14 +78,14 @@ function NativeIdentityStep({
           <button
             type="button"
             onClick={() => handleModeChange('login')}
-            className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition-all ${mode === 'login' ? 'bg-white text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
+            className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition-all ${mode === 'login' ? 'bg-white text-text-primary shadow-sm dark:bg-white/[0.14]' : 'text-text-secondary hover:text-text-primary'}`}
           >
             Iniciar Sesión
           </button>
           <button
             type="button"
             onClick={() => handleModeChange('register')}
-            className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition-all ${mode === 'register' ? 'bg-white text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
+            className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition-all ${mode === 'register' ? 'bg-white text-text-primary shadow-sm dark:bg-white/[0.14]' : 'text-text-secondary hover:text-text-primary'}`}
           >
             Crear Cuenta
           </button>
@@ -95,7 +95,7 @@ function NativeIdentityStep({
       {resetSuccess && mode === 'forgot_password' ? (
         <div className="space-y-4">
           <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 p-4 text-left text-xs font-medium text-emerald-800 space-y-2">
-            <p className="font-bold">📩 Enlace enviado</p>
+            <p className="font-bold">Enlace enviado</p>
             <p className="leading-relaxed">
               Hemos enviado un correo electrónico con instrucciones para restablecer tu contraseña. Revisa tu bandeja de entrada.
             </p>
@@ -120,7 +120,7 @@ function NativeIdentityStep({
               onChange={(e) => setEmail(e.target.value)}
               required
               placeholder="ejemplo@correo.com"
-              className="w-full rounded-xl border border-black/[0.06] bg-white/85 px-3 py-2.5 text-sm text-text-primary outline-none transition-all focus:border-black/15 focus:ring-2 focus:ring-black/[0.035]"
+              className="w-full rounded-xl border border-black/[0.06] bg-white/85 px-3 py-2.5 text-sm text-text-primary outline-none transition-all focus:border-black/15 focus:ring-2 focus:ring-black/[0.035] dark:border-white/10 dark:bg-white/[0.06] dark:focus:border-white/30 dark:focus:ring-white/10"
             />
           </div>
 
@@ -132,7 +132,7 @@ function NativeIdentityStep({
                 onChange={setPassword}
                 required
                 hideCopy
-                placeholder="Escribe tu contraseña de acceso"
+                placeholder="Tu contraseña"
               />
 
               {mode === 'login' && (
@@ -156,14 +156,14 @@ function NativeIdentityStep({
               onChange={setConfirmPassword}
               required
               hideCopy
-              placeholder="Repite tu contraseña de acceso"
+              placeholder="Otra vez, para comprobarla"
             />
           )}
 
           {mode === 'forgot_password' ? (
             <div className="rounded-2xl border border-amber-100 bg-amber-50/80 p-3 text-left text-[11px] leading-relaxed text-amber-800">
               <p>
-                <span className="font-bold">⚠️ Importante:</span> Esta acción solo restablece la contraseña de tu cuenta de la nube (sincronización). La <span className="font-bold">Contraseña Maestra local</span> de descifrado no se guarda en ningún servidor y <span className="font-bold">no se puede restablecer</span> por este medio.
+                <span className="font-bold">Importante:</span> Esta acción solo restablece la contraseña de tu cuenta de la nube (sincronización). La <span className="font-bold">Contraseña Maestra local</span> de descifrado no se guarda en ningún servidor y <span className="font-bold">no se puede restablecer</span> por este medio.
               </p>
             </div>
           ) : (
@@ -210,16 +210,16 @@ function NativeIdentityStep({
       {mode !== 'forgot_password' && (
         <>
           <div className="relative flex py-1.5 items-center">
-            <div className="flex-grow border-t border-black/[0.06]"></div>
+            <div className="flex-grow border-t border-black/[0.06] dark:border-white/10"></div>
             <span className="flex-shrink mx-3 text-[9px] font-bold uppercase tracking-[0.14em] text-text-tertiary">o continuar con</span>
-            <div className="flex-grow border-t border-black/[0.06]"></div>
+            <div className="flex-grow border-t border-black/[0.06] dark:border-white/10"></div>
           </div>
 
           <button
             type="button"
             disabled={loading}
             onClick={onGoogleAuth}
-            className="flex w-full min-h-10 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white py-2 text-xs font-semibold text-text-primary shadow-sm transition-all hover:bg-surface-hover disabled:opacity-50 active:scale-[0.98]"
+            className="flex w-full min-h-10 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white py-2 text-xs font-semibold text-text-primary shadow-sm transition-all hover:bg-surface-hover disabled:opacity-50 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.08]"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" width="24" height="24">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -227,7 +227,7 @@ function NativeIdentityStep({
               <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
               <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
             </svg>
-            Google (Método secundario)
+            Continuar con Google
           </button>
         </>
       )}
@@ -831,7 +831,7 @@ export function UnlockScreen() {
                         </div>
                         {onboardingRecoveryStep === 'display' ? (
                           <div className="space-y-3 animate-vault-morph">
-                            <div className="grid grid-cols-2 gap-2 rounded-xl border border-amber-200 bg-white/80 p-3 font-mono text-[12px] leading-6 text-text-primary sm:grid-cols-3">
+                            <div className="grid grid-cols-2 gap-2 rounded-xl border border-amber-200 dark:border-amber-700/50 bg-white/80 dark:bg-white/[0.08] p-3 font-mono text-[12px] leading-6 text-text-primary sm:grid-cols-3">
                               {recoveryWords.map((word, index) => (
                                 <div key={`${word}-${index}`} className="select-text rounded-lg bg-amber-50/70 px-2 py-1">
                                   <span className="mr-1 text-[10px] text-amber-700">{index + 1}.</span>
@@ -843,14 +843,14 @@ export function UnlockScreen() {
                               <button
                                 type="button"
                                 onClick={handleCopyRecoveryPhrase}
-                                className="min-h-11 rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold text-text-primary transition-all hover:bg-surface-hover active:scale-[0.98]"
+                                className="min-h-11 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-white/[0.08] px-3 py-2 text-xs font-semibold text-text-primary transition-all hover:bg-surface-hover active:scale-[0.98]"
                               >
                                 {recoveryCopied ? 'Copiada' : 'Copiar'}
                               </button>
                               <button
                                 type="button"
                                 onClick={handleDownloadRecoveryPhrase}
-                                className="min-h-11 rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold text-text-primary transition-all hover:bg-surface-hover active:scale-[0.98]"
+                                className="min-h-11 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-white/[0.08] px-3 py-2 text-xs font-semibold text-text-primary transition-all hover:bg-surface-hover active:scale-[0.98]"
                               >
                                 Descargar
                               </button>
@@ -869,7 +869,7 @@ export function UnlockScreen() {
                           </div>
                         ) : (
                           <div className="space-y-4 animate-vault-morph">
-                            <div className="rounded-xl border border-amber-200 bg-white/80 p-3">
+                            <div className="rounded-xl border border-amber-200 dark:border-amber-700/50 bg-white/80 dark:bg-white/[0.08] p-3">
                               <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800">
                                 Verificación obligatoria
                               </p>
@@ -887,14 +887,14 @@ export function UnlockScreen() {
                                           [index]: event.target.value,
                                         }))
                                       }
-                                      className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-base font-semibold text-text-primary outline-none transition-all focus:border-amber-400 focus:ring-2 focus:ring-amber-200"
+                                      className="w-full rounded-xl border border-amber-200 dark:border-amber-700/50 bg-white dark:bg-white/[0.08] px-3 py-2 text-base font-semibold text-text-primary outline-none transition-all focus:border-amber-400 focus:ring-2 focus:ring-amber-200"
                                       autoComplete="off"
                                     />
                                   </label>
                                 ))}
                               </div>
                             </div>
-                            <div className="space-y-2 rounded-xl border border-amber-200 bg-white/75 p-3">
+                            <div className="space-y-2 rounded-xl border border-amber-200 dark:border-amber-700/50 bg-white/75 dark:bg-white/[0.08] p-3">
                               {[
                                 ['masterPassword', 'Entiendo que mi Contraseña Maestra no se puede recuperar ni restablecer.'],
                                 ['seedSaved', 'He guardado mi Frase Semilla en un lugar seguro.'],
@@ -967,7 +967,7 @@ export function UnlockScreen() {
       </div>
       {showNukeModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-red-950/35 p-4 backdrop-blur-md animate-vault-morph">
-          <div className="w-full max-w-md rounded-3xl border border-red-200 bg-white/95 p-6 text-left shadow-[0_30px_100px_rgba(127,29,29,0.28)]">
+          <div className="w-full max-w-md rounded-3xl border border-red-200 dark:border-red-700/50 bg-white/95 dark:bg-surface-elevated p-6 text-left shadow-[0_30px_100px_rgba(127,29,29,0.28)]">
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100 text-red-700">
               <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M4.93 19.07h14.14c1.54 0 2.5-1.67 1.73-3L13.73 3.93c-.77-1.33-2.69-1.33-3.46 0L3.2 16.07c-.77 1.33.19 3 1.73 3z" />
@@ -1022,7 +1022,7 @@ export function UnlockScreen() {
 
       {showTerms && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-md animate-in fade-in zoom-in-95 duration-200">
-          <div className="w-full max-w-lg max-h-[85vh] overflow-hidden rounded-3xl border border-white/50 bg-white p-0 shadow-2xl flex flex-col">
+          <div className="w-full max-w-lg max-h-[85vh] overflow-hidden rounded-3xl border border-white/50 dark:border-white/10 bg-white dark:bg-surface-elevated p-0 shadow-2xl flex flex-col">
             <div className="p-6 border-b border-black/5 flex-shrink-0">
               <h2 className="text-xl font-bold tracking-tight text-slate-900">Términos de Servicio</h2>
             </div>
@@ -1046,7 +1046,7 @@ export function UnlockScreen() {
 
       {showPrivacy && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-md animate-in fade-in zoom-in-95 duration-200">
-          <div className="w-full max-w-lg max-h-[85vh] overflow-hidden rounded-3xl border border-white/50 bg-white p-0 shadow-2xl flex flex-col">
+          <div className="w-full max-w-lg max-h-[85vh] overflow-hidden rounded-3xl border border-white/50 dark:border-white/10 bg-white dark:bg-surface-elevated p-0 shadow-2xl flex flex-col">
             <div className="p-6 border-b border-black/5 flex-shrink-0">
               <h2 className="text-xl font-bold tracking-tight text-slate-900">Política de Privacidad</h2>
             </div>

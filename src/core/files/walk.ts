@@ -1,4 +1,4 @@
-import type { FileAttachment, LocalVaultItem, Platform } from '../../../src/types'
+import type { FileAttachment, LocalVaultItem, Platform } from '../../types'
 
 type WithFiles = Pick<Platform, 'attachments'> & { pastVersions?: { attachments: FileAttachment[] }[] }
 

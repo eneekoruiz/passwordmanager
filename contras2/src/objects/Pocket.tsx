@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { WalletAccount } from '../core/account'
+import type { WalletAccount } from '../../../src/core/account'
 import { PlusIcon } from '../ui/icons'
 import { BrandMark } from './BrandMark'
 import { Engraved } from './Engraved'

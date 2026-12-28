@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import type { FileAttachment } from '../../../src/types'
+import type { FileAttachment } from '../../types'
 import { bringHome, deleteFile } from './store'
 import { useFileAccess } from './useFiles'
 

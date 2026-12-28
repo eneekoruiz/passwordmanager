@@ -22,6 +22,10 @@ export default {
           active: '#e8e8e8',
           primary: '#ffffff',
         },
+        accent: {
+          DEFAULT: 'var(--accent)',
+          strong: 'var(--accent-strong)',
+        },
         border: {
           subtle: 'var(--border-subtle)',
           DEFAULT: 'var(--border)',
