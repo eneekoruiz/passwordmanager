@@ -30,6 +30,10 @@ export interface HelenSecret {
   user: string
   password: string
   note: string
+  /** Dirección de acceso, para no emparejar luego a ojo. */
+  url?: string
+  /** Cuándo se probó esta contraseña en el sitio oficial. Sin esto, llega sin comprobar. */
+  verifiedAt?: string
 }
 
 export class HelenError extends Error {
@@ -173,10 +177,13 @@ const isBase64 = (value: unknown, max: number): value is string => isText(value,
 
 function checked(value: unknown, id: string): HelenSecret | null {
   if (typeof value !== 'object' || value === null) return null
-  const { what, service, user, password, note } = value as Record<string, unknown>
+  const { what, service, user, password, note, url, verifiedAt } = value as Record<string, unknown>
   if (what !== 'contraseña' && what !== 'PIN' && what !== 'código') return null
   if (!isLine(service, 80) || !service.trim() || !isLine(user, 120) || !isLine(password, 200) || !password.trim() || !isText(note, 1000)) return null
-  return { id, what, service: service.trim(), user: user.trim(), password: password.trim(), note: note.trim() }
+  if (url !== undefined && (!isLine(url, 500) || !/^https:\/\/[^\s]+$/i.test(url.trim()))) return null
+  const when = typeof verifiedAt === 'string' ? Date.parse(verifiedAt) : NaN
+  if (verifiedAt !== undefined && (typeof verifiedAt !== 'string' || Number.isNaN(when) || when > Date.now() + 86_400_000)) return null
+  return { id, what, service: service.trim(), user: user.trim(), password, note: note.trim(), ...(url ? { url: url.trim() } : {}), ...(verifiedAt ? { verifiedAt: new Date(when).toISOString() } : {}) }
 }
 
 /** Lo que espera en el buzón, ya abierto. En `broken`, lo que no se puede abrir o no es lo que tendría que ser. */
@@ -243,10 +250,10 @@ export function placesFor(identities: Identity[], secret: HelenSecret): { places
 }
 
 /** La identidad como queda, igual que si se hubiera escrito a mano: la contraseña de antes pasa al historial. */
-export function putInPlace({ identity, account }: HelenPlace, { service, user, password, note }: HelenSecret): Identity {
+export function putInPlace({ identity, account }: HelenPlace, { service, user, password, note, url, verifiedAt }: HelenSecret): Identity {
   if (!account) {
     const username = same(identity.email, user) ? '' : user
-    const platform = createPlatform(getCanonicalPlatformName(service), { username, notes: note || undefined, accessMethods: [{ id: generateId(), type: 'PASSWORD', password }] })
+    const platform = createPlatform(getCanonicalPlatformName(service), { username, ...(url ? { url } : {}), notes: note || undefined, accessMethods: [{ id: generateId(), type: 'PASSWORD', password }], ...(verifiedAt ? { checkedAt: verifiedAt, lastVerifiedAt: verifiedAt, lastVerifiedDate: verifiedAt } : {}) })
     return { ...identity, platforms: [...identity.platforms, normalizeAccount(platform)] }
   }
   const now = new Date().toISOString()
@@ -259,9 +266,11 @@ export function putInPlace({ identity, account }: HelenPlace, { service, user, p
       : [{ id: generateId(), type: 'PASSWORD', password }, ...account.accessMethods.filter((method) => method.type !== 'PASSWORD')],
     passwordHistory: before && before !== password ? [...(account.passwordHistory ?? []), { id: generateId(), password: before, changedAt: now }].slice(-10) : account.passwordHistory,
     notes: [account.notes, note].filter(Boolean).join('\n') || undefined,
+    ...(url ? { url } : {}),
     lastUpdatedDate: now,
-    lastVerifiedDate: undefined,
-    lastVerifiedAt: undefined,
+    checkedAt: verifiedAt,
+    lastVerifiedDate: verifiedAt,
+    lastVerifiedAt: verifiedAt,
     isOrphan: false,
     orphanReason: undefined,
     ...(missing ? { requiresManualVerification: false, manualVerificationReason: undefined } : {}),
@@ -288,13 +297,13 @@ export function wifiFrom(secret: HelenSecret, items: LocalVaultItem[]): WifiVaul
 
 /** Ya está guardada, con su nota. Solo entonces se borra del buzón: así no se pierde ninguna por el camino. */
 export function isSaved(secret: HelenSecret, identities: Identity[], items: LocalVaultItem[]): boolean {
-  const { service, user, password, note } = secret
+  const { service, user, password, note, url, verifiedAt } = secret
   const wifi = wifiFrom(secret, items)
   if (wifi) return items.some((item) => item.id === wifi.id && item.type === 'WIFI' && item.password === password && wifi.customFields?.length === (item.customFields?.length ?? 0))
   return identities.some((identity) =>
     identity.platforms.some(
       (platform) =>
-        sameService(platform, service) && passwordOf(platform) === password && (platform.notes ?? '').includes(note) && (!user || same(userOf(platform, identity), user) || same(identity.email, user)),
+        sameService(platform, service) && passwordOf(platform) === password && (!url || platform.url === url) && (!verifiedAt || platform.checkedAt === verifiedAt) && (platform.notes ?? '').includes(note) && (!user || same(userOf(platform, identity), user) || same(identity.email, user)),
     ),
   )
 }

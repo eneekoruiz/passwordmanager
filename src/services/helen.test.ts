@@ -98,6 +98,15 @@ describe('lo que llega de Helen', () => {
     expect(await collectFromHelen(link)).toEqual({ secrets: [], broken: [] })
   })
 
+  it('acepta dirección y fecha de comprobación, y rechaza las inventadas', async () => {
+    await leave('p1', { ...NETFLIX, url: 'https://www.netflix.com/login', verifiedAt: '2026-12-29T20:00:00.000Z' })
+    await leave('p2', { ...NETFLIX, url: 'javascript:alert(1)' })
+    await leave('p3', { ...NETFLIX, verifiedAt: 'mañana' })
+    const found = await collectFromHelen(link)
+    expect(found.secrets).toEqual([{ id: 'p1', ...NETFLIX, url: 'https://www.netflix.com/login', verifiedAt: '2026-12-29T20:00:00.000Z' }])
+    expect(found.broken).toEqual(['p2', 'p3'])
+  })
+
   it('lo que no es lo que tendría que ser no se enseña', async () => {
     const wrong: unknown[] = [
       null,
@@ -175,6 +184,15 @@ describe('dónde se guarda', () => {
     expect(isSaved({ ...wanted, password: 'otra' }, [after], [])).toBe(false)
     expect(isSaved({ ...wanted, user: 'iker@example.com' }, [after], [])).toBe(false)
     expect(isSaved({ ...wanted, note: 'Otra nota' }, [after], [])).toBe(false)
+  })
+
+  it('una cuenta probada llega con su dirección y su fecha, y la contraseña intacta', () => {
+    const wanted = secret({ password: '  caballo-Verde-77  ', url: 'https://www.netflix.com/login', verifiedAt: '2026-12-29T20:00:00.000Z' })
+    const { places, best } = placesFor([work()], wanted)
+    const after = putInPlace(places.find(({ id }) => id === best)!, wanted)
+    expect(after.platforms.at(-1)).toMatchObject({ url: wanted.url, checkedAt: wanted.verifiedAt, lastVerifiedAt: wanted.verifiedAt })
+    expect(after.platforms.at(-1)!.accessMethods[0]).toMatchObject({ password: '  caballo-Verde-77  ' })
+    expect(isSaved(wanted, [after], [])).toBe(true)
   })
 
   it('una Wi-Fi va con las Wi-Fi, y no se pierde la contraseña de antes', () => {

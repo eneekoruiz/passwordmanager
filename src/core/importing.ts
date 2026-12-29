@@ -31,6 +31,7 @@ const FIELDS = {
   phone: ['phone', 'telefono', 'linkedphone', 'movil'],
   birthDate: ['birthdate', 'fechanacimiento', 'fechadenacimiento', 'nacimiento'],
   type: ['type', 'tipo'],
+  verifiedAt: ['verifiedat', 'checkedat', 'comprobadael', 'verificadael', 'lastverifiedat'],
 } as const
 type Field = keyof typeof FIELDS
 type Row = Partial<Record<Field, string>>
@@ -181,6 +182,8 @@ function toAccount(row: Row): ImportedAccount | null {
   // La dirección se guarda: sin ella, emparejar luego contra Apple/Google es adivinar desde el nombre.
   const url = row.url?.trim() || (isDomain && host ? row.name?.trim() : '')
   const secret = codeSecret(row.code)
+  const when = row.verifiedAt ? Date.parse(row.verifiedAt) : NaN
+  const verifiedAt = !Number.isNaN(when) && when <= Date.now() + 86_400_000 ? new Date(when).toISOString() : undefined
   const platform = createPlatform(getCanonicalPlatformName(label), {
     ...(url ? { url } : {}),
     username: user,
@@ -189,6 +192,7 @@ function toAccount(row: Row): ImportedAccount | null {
     linkedPhone: row.phone || null,
     ...(row.notes ? { notes: row.notes } : {}),
     accessMethods: row.password ? [{ id: generateId(), type: 'PASSWORD', password: row.password }] : [],
+    ...(verifiedAt && row.password ? { checkedAt: verifiedAt, lastVerifiedAt: verifiedAt, lastVerifiedDate: verifiedAt } : {}),
     ...(secret ? { twoFactorAuths: [{ id: generateId(), type: 'TOTP', secret }] } : {}),
   })
   return { identityEmail: row.email?.trim() || (user.includes('@') ? user : LOCAL_IDENTITY_EMAIL), platform }
