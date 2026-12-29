@@ -88,6 +88,12 @@ describe('importar cuentas', () => {
     expect(domainOf('')).toBe('')
   })
 
+  it('un CSV puede traer la fecha en que se probó, y solo si hay contraseña', () => {
+    const { accounts } = readAccounts('name,url,username,password,verifiedAt\nNetflix,https://www.netflix.com/login,ane,clave,2026-12-29T20:00:00.000Z\nVacia,https://vacia.example,ane,,2026-12-29T20:00:00.000Z')
+    expect(accounts[0].platform).toMatchObject({ checkedAt: '2026-12-29T20:00:00.000Z', lastVerifiedAt: '2026-12-29T20:00:00.000Z' })
+    expect(accounts[1].platform.checkedAt).toBeUndefined()
+  })
+
   it('clasifica la importación: nueva, repetida exacta y conflicto con otra contraseña', () => {
     const existing = readAccounts('Title,URL,Username,Password,Notes,OTPAuth\nRenfe,https://www.renfe.com,ane,Tren-1,,').accounts.map(
       ({ platform }) => platform,
