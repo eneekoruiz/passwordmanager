@@ -121,7 +121,7 @@ class InMemoryDB {
 
 let inMemoryInstance: InMemoryDB | null = null
 let isInMemory = false
-let wrapperPromise: Promise<IDBPDatabase<ContrasDB>> | null = null
+let wrapperPromise: Promise<SafeDatabaseWrapper> | null = null
 
 export function isInMemoryFallbackActive(): boolean {
   return isInMemory
@@ -245,69 +245,60 @@ function wrapTransaction(tx: any, storeNames: any, mode: any) {
 class SafeDatabaseWrapper {
   constructor(private db: IDBPDatabase<ContrasDB> | InMemoryDB) {}
 
-  async get(storeName: any, key: any): Promise<any> {
-    if (isInMemory) {
-      return (this.db as InMemoryDB).get(storeName, key)
-    }
+  /**
+   * iOS cierra la conexión al dejar la app en segundo plano. No es que falte sitio ni que sea navegación
+   * privada: se abre otra y se repite. Solo si tampoco así se puede, se pasa a la memoria.
+   */
+  private async run<T>(action: (db: any) => Promise<T>): Promise<T> {
+    if (isInMemory) return action(inMemoryInstance)
     try {
-      return await (this.db as IDBPDatabase<ContrasDB>).get(storeName, key)
-    } catch (error) {
-      handleStorageError(error)
-      this.db = inMemoryInstance!
-      return this.db.get(storeName, key)
+      return await action(this.db)
+    } catch {
+      try {
+        this.db = await reopen()
+        return await action(this.db)
+      } catch (error) {
+        handleStorageError(error)
+        return action(inMemoryInstance)
+      }
     }
   }
 
-  async put(storeName: any, value: any, key: any): Promise<any> {
-    if (isInMemory) {
-      return (this.db as InMemoryDB).put(storeName, value, key)
-    }
+  /** Si la conexión sigue viva. Se mira antes de dársela a nadie, porque una transacción no se puede repetir a medias. */
+  async isAlive(): Promise<boolean> {
+    if (isInMemory) return true
     try {
-      return await (this.db as IDBPDatabase<ContrasDB>).put(storeName, value, key)
-    } catch (error) {
-      handleStorageError(error)
-      this.db = inMemoryInstance!
-      return this.db.put(storeName, value, key)
+      await withTimeout((this.db as IDBPDatabase<ContrasDB>).count('meta'), 2500, 'IndexedDB no contesta.')
+      return true
+    } catch {
+      return false
     }
   }
 
-  async delete(storeName: any, key: any): Promise<void> {
-    if (isInMemory) {
-      return (this.db as InMemoryDB).delete(storeName, key)
-    }
-    try {
-      return await (this.db as IDBPDatabase<ContrasDB>).delete(storeName, key)
-    } catch (error) {
-      handleStorageError(error)
-      this.db = inMemoryInstance!
-      return this.db.delete(storeName, key)
-    }
+  get(storeName: any, key: any): Promise<any> {
+    return this.run((db) => db.get(storeName, key))
   }
 
-  async getAllKeys(storeName: any): Promise<any[]> {
-    if (isInMemory) {
-      return (this.db as InMemoryDB).getAllKeys(storeName)
-    }
-    try {
-      return await (this.db as IDBPDatabase<ContrasDB>).getAllKeys(storeName)
-    } catch (error) {
-      handleStorageError(error)
-      this.db = inMemoryInstance!
-      return this.db.getAllKeys(storeName)
-    }
+  put(storeName: any, value: any, key: any): Promise<any> {
+    return this.run((db) => db.put(storeName, value, key))
+  }
+
+  delete(storeName: any, key: any): Promise<void> {
+    return this.run((db) => db.delete(storeName, key))
+  }
+
+  getAllKeys(storeName: any): Promise<any[]> {
+    return this.run((db) => db.getAllKeys(storeName))
   }
 
   transaction(storeName: any, mode?: any): any {
-    if (isInMemory) {
-      return (this.db as InMemoryDB).transaction(storeName, mode)
-    }
+    if (isInMemory) return inMemoryInstance!.transaction(storeName, mode)
     try {
       const tx = (this.db as IDBPDatabase<ContrasDB>).transaction(storeName, mode)
       return wrapTransaction(tx, storeName, mode)
     } catch (error) {
       handleStorageError(error)
-      this.db = inMemoryInstance!
-      return this.db.transaction(storeName, mode)
+      return inMemoryInstance!.transaction(storeName, mode)
     }
   }
 }
@@ -365,31 +356,33 @@ async function openVaultDatabaseWithRetries(): Promise<IDBPDatabase<ContrasDB>> 
   throw new Error('IndexedDB no se pudo abrir tras varios intentos.')
 }
 
-export function getVaultDb(): Promise<IDBPDatabase<ContrasDB>> {
-  if (isInMemory && inMemoryInstance) {
-    return Promise.resolve(new SafeDatabaseWrapper(inMemoryInstance) as unknown as IDBPDatabase<ContrasDB>)
-  }
+let reopening: Promise<IDBPDatabase<ContrasDB>> | null = null
 
-  if (!wrapperPromise) {
-    wrapperPromise = (async () => {
-      try {
-        const physicalDb = await openVaultDatabaseWithRetries()
-        return new SafeDatabaseWrapper(physicalDb) as unknown as IDBPDatabase<ContrasDB>
-      } catch (err) {
-        console.error('Error inicializando IndexedDB. Intentando recuperar...', err)
-        try {
-          await withTimeout(deleteDB(DB_NAME), 2000, 'El borrado de IndexedDB excedió el tiempo límite (2s).')
-          const physicalDb = await openVaultDatabaseWithRetries()
-          return new SafeDatabaseWrapper(physicalDb) as unknown as IDBPDatabase<ContrasDB>
-        } catch (recoveryErr) {
-          console.error('No se pudo recuperar IndexedDB de forma persistente. Activando persistencia degradada in-memory:', recoveryErr)
-          handleStorageError(recoveryErr)
-          return new SafeDatabaseWrapper(inMemoryInstance!) as unknown as IDBPDatabase<ContrasDB>
-        }
-      }
-    })()
+/** Una conexión nueva, la misma para todos los que la piden a la vez. */
+function reopen(): Promise<IDBPDatabase<ContrasDB>> {
+  reopening ??= openVaultDatabaseWithRetries().finally(() => {
+    reopening = null
+  })
+  return reopening
+}
+
+async function connect(): Promise<SafeDatabaseWrapper> {
+  try {
+    return new SafeDatabaseWrapper(await reopen())
+  } catch (error) {
+    // Nunca se borra la base para «recuperarla»: que tarde o falle al abrir no quiere decir que esté rota, y dentro está
+    // la bóveda, con lo que solo existe en este dispositivo.
+    console.error('No se pudo abrir IndexedDB. La bóveda del dispositivo queda como está y se sigue en memoria:', error)
+    handleStorageError(error)
+    return new SafeDatabaseWrapper(inMemoryInstance!)
   }
-  return wrapperPromise
+}
+
+export async function getVaultDb(): Promise<IDBPDatabase<ContrasDB>> {
+  wrapperPromise ??= connect()
+  const current = wrapperPromise
+  if (!(await (await current).isAlive()) && wrapperPromise === current) wrapperPromise = connect()
+  return (await wrapperPromise) as unknown as IDBPDatabase<ContrasDB>
 }
 
 export async function deleteVaultDb(): Promise<void> {

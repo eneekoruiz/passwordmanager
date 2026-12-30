@@ -210,7 +210,7 @@ export default function Wallet() {
 
   // ---- Cabeceras --------------------------------------------------------------------------
   const status = travel.isOn ? 'Modo viaje' : cloud.status
-  const menu = <MenuButton state={cloud.state} onOpen={() => setOverlay({ kind: 'menu' })} />
+  const menu = <MenuButton state={cloud.state} status={cloud.status} onOpen={() => setOverlay({ kind: 'menu' })} />
   const search = { query, onQuery: setQuery, sortMode, onSort: changeSort, isCovered }
   const back = (label: string, onBack: () => void) => (
     <button type="button" className="c2-back" onClick={onBack}>

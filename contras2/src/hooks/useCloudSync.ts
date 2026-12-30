@@ -61,7 +61,7 @@ export function useCloudSync() {
   // Solo se dice algo cuando no está todo en orden.
   let state: CloudState = 'fine'
   let status = ''
-  if (isInMemory) [state, status] = ['wrong', 'Modo temporal: los cambios se pierden al salir']
+  if (isInMemory) [state, status] = ['wrong', 'Este dispositivo no deja guardar: sincroniza y vuelve a abrir la app']
   else if (!isOnline) [state, status] = ['pending', 'Sin conexión']
   else if (cloudSyncStatus === 'error') [state, status] = ['wrong', 'No se pudo sincronizar']
   else if (cloudSyncStatus === 'syncing') [state, status] = ['busy', 'Sincronizando…']
